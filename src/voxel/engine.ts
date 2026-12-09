@@ -1591,8 +1591,10 @@ export class VoxelVREngine {
       return msg;
     }
     try {
+      const sessionPromise = navigator.xr.requestSession('immersive-vr', {
+        optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
+      });
       sound.unlock();
-      this.startVoiceCommandListener();
       if (document.pointerLockElement === this.renderer?.domElement) {
         document.exitPointerLock?.();
       }
@@ -1600,9 +1602,8 @@ export class VoxelVREngine {
       this.attachFlatHeldRig(false);
       this.vrMenu.group.visible = true;
 
-      const session = await navigator.xr.requestSession('immersive-vr', {
-        optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
-      });
+      const session = await sessionPromise;
+      this.startVoiceCommandListener();
       this.xrSession = session;
       this.vrTrackingGroup.position.y = this.playerHeightOffset;
       await this.renderer.xr.setSession(session);

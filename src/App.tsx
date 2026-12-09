@@ -503,39 +503,9 @@ export default function App() {
     }
   };
 
-  const [vrCountdown, setVrCountdown] = useState<number | null>(null);
-  const [vrClickTimestamps, setVrClickTimestamps] = useState<number[]>([]);
-  const vrCountdownTimerRef = useRef<any>(null);
-
   const handleEnterVR = () => {
     sound.playClick();
-    const now = Date.now();
-    const recent = [...vrClickTimestamps.filter((t) => now - t < 2000), now];
-    setVrClickTimestamps(recent);
-    if (recent.length >= 3) {
-      if (vrCountdownTimerRef.current) {
-        clearInterval(vrCountdownTimerRef.current);
-        vrCountdownTimerRef.current = null;
-      }
-      setVrCountdown(null);
-      engineRef.current?.enableTestingMode();
-      return;
-    }
-
-    if (vrCountdown !== null) return;
-    let secs = 5;
-    setVrCountdown(secs);
-    vrCountdownTimerRef.current = setInterval(() => {
-      secs--;
-      if (secs <= 0) {
-        clearInterval(vrCountdownTimerRef.current);
-        vrCountdownTimerRef.current = null;
-        setVrCountdown(null);
-        engineRef.current?.enterVR();
-      } else {
-        setVrCountdown(secs);
-      }
-    }, 1000);
+    void engineRef.current?.enterVR();
   };
 
   const handleEnterFlat = () => {
@@ -785,7 +755,7 @@ export default function App() {
                   }`}
                 >
                   <Gamepad2 className="w-5 h-5" />
-                  <span>{vrCountdown !== null ? `Entering VR in ${vrCountdown}s...` : (isJoinedGuestReady ? 'ENTER IN VR' : 'ENTER VR')}</span>
+                  <span>{isJoinedGuestReady ? 'ENTER IN VR' : 'ENTER VR'}</span>
                 </button>
               </div>
 
