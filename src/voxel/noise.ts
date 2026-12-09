@@ -228,6 +228,15 @@ export class WorldNoise {
     if (prof.archetype === 'mushroom' && distFromSpawn < 54) {
       biome = 'Mushroom Fields';
       height = 20 + continental * 7 + detail * 4;
+    } else if (prof.archetype === 'cherry' && distFromSpawn < 68) {
+      biome = 'Cherry Grove';
+      height = 24 + continental * 10 + ridge * 7 + detail * 3;
+    } else if (prof.archetype === 'palegarden' && distFromSpawn < 68) {
+      biome = 'Pale Garden';
+      height = 22 + continental * 7 + detail * 3;
+    } else if (prof.archetype === 'savanna' && distFromSpawn < 72) {
+      biome = 'Savanna';
+      height = 22 + Math.floor((continental * 8 + ridge * 6) / 2) * 2 + detail * 2;
     } else if (prof.archetype === 'mesa' || (temp > 0.72 && moisture < 0.34 && weirdness > 0.45)) {
       biome = 'Badlands';
       height = 21 + Math.floor((continental * 12 + ridge * 9) / 2) * 2 + detail * 2;
@@ -237,9 +246,18 @@ export class WorldNoise {
     } else if (prof.archetype === 'temple' || (temp > 0.64 && moisture < 0.42)) {
       biome = 'Desert';
       height = 20 + continental * 8 + detail * 3.5;
+    } else if (temp > 0.56 && moisture >= 0.42 && moisture <= 0.64) {
+      biome = 'Savanna';
+      height = 22 + Math.floor((continental * 7 + ridge * 5) / 2) * 2 + detail * 2.5;
     } else if (prof.archetype === 'glacier' || (temp < 0.25 && ridge > 0.48)) {
       biome = 'Ice Spikes';
       height = 22 + ridge * 17 * prof.reliefScale + (this.hash2(x >> 2, z >> 2) > 0.86 ? 8 : 0);
+    } else if (weirdness > 0.62 && temp >= 0.38 && temp <= 0.62 && moisture > 0.48) {
+      biome = 'Cherry Grove';
+      height = 24 + ridge * 11 + detail * 3;
+    } else if (weirdness < 0.28 && temp >= 0.36 && temp <= 0.56 && moisture > 0.52) {
+      biome = 'Pale Garden';
+      height = 22 + continental * 7 + detail * 3;
     } else if (continental > 0.62 || (ridge > 0.66 && continental > 0.48)) {
       biome = 'Alpine Peaks';
       height += ridge * 18 * prof.reliefScale + Math.max(0, continental - 0.5) * 14;

@@ -1,5 +1,5 @@
 export const ATLAS_COLS = 16;
-export const ATLAS_ROWS = 24;
+export const ATLAS_ROWS = 32;
 
 export type GameMode = 'survival' | 'creative';
 export type Difficulty = 'peaceful' | 'easy' | 'normal' | 'hard';
@@ -97,6 +97,9 @@ export type BiomeName =
   | 'Oak Forest'
   | 'Birch Forest'
   | 'Jungle'
+  | 'Savanna'
+  | 'Cherry Grove'
+  | 'Pale Garden'
   | 'Snowy Taiga'
   | 'Ice Spikes'
   | 'Alpine Peaks'
@@ -106,6 +109,10 @@ export type BiomeName =
   | 'Mushroom Fields'
   | 'Coastal Shallows'
   | 'Nether Wastes'
+  | 'Crimson Forest'
+  | 'Warped Forest'
+  | 'Soul Sand Valley'
+  | 'Basalt Deltas'
   | 'The End';
 
 export interface GameSettings {
@@ -495,6 +502,56 @@ export enum ItemId {
   MusicDiscCat = 325,
   MusicDiscPigstep = 326,
   MusicDiscChirp = 327,
+
+  // Missing Biomes, Trials, Pale Garden, End Cities, Combat & Utility (328..375)
+  AcaciaPlanks = 328,
+  CherryLog = 329,
+  CherryLeaves = 330,
+  CherryPlanks = 331,
+  PaleOakLog = 332,
+  PaleOakLeaves = 333,
+  PaleOakPlanks = 334,
+  PaleMoss = 335,
+  CreakingHeart = 336,
+  MossBlock = 337,
+  GlowBerries = 338,
+  WarpedNylium = 339,
+  WarpedStem = 340,
+  WarpedPlanks = 341,
+  WarpedWartBlock = 342,
+  SoulTorch = 343,
+  ChorusPlant = 344,
+  ChorusFruit = 345,
+  PoppedChorusFruit = 346,
+  EndRod = 347,
+  EndGateway = 348,
+  CopperBulbOff = 349,
+  CopperBulbOn = 350,
+  RepeaterOff = 351,
+  RepeaterOn = 352,
+  Hopper = 353,
+  Observer = 354,
+  Mace = 355,
+  BreezeRod = 356,
+  HeavyCore = 357,
+  WindCharge = 358,
+  Snowball = 359,
+  WitherSkeletonSkull = 360,
+  ShulkerShell = 361,
+  ArmadilloScute = 362,
+  WolfArmor = 363,
+  Saddle = 364,
+  OakBoat = 365,
+  Minecart = 366,
+  NameTag = 367,
+  GoldenCarrot = 368,
+  PotionFireResistance = 369,
+  PotionRegeneration = 370,
+  PotionNightVision = 371,
+  EchoShard = 372,
+  RecoveryCompass = 373,
+  CopperDoorClosed = 374,
+  CopperDoorOpen = 375,
 }
 
 export type SoundMat = 'grass' | 'dirt' | 'stone' | 'wood' | 'sand' | 'glass' | 'leaves' | 'water' | 'snow';
@@ -524,7 +581,7 @@ export interface BlockDef {
   armorPoints?: number;
   armorSlot?: 'head' | 'chest' | 'legs' | 'feet' | 'shield';
   fuelValue?: number;
-  potionEffect?: 'heal' | 'strength' | 'swiftness';
+  potionEffect?: 'heal' | 'strength' | 'swiftness' | 'fire_res' | 'regen' | 'night_vision';
   colorHint: string;
 }
 
@@ -874,6 +931,56 @@ export const ITEMS: Record<number, BlockDef> = {
   [ItemId.MusicDiscCat]: { id: ItemId.MusicDiscCat, name: 'Music Disc (Cat)', tiles: [349, 349, 349], hardness: 0, sound: 'glass', placeable: false, colorHint: '#4ade80' },
   [ItemId.MusicDiscPigstep]: { id: ItemId.MusicDiscPigstep, name: 'Music Disc (Pigstep)', tiles: [350, 350, 350], hardness: 0, sound: 'glass', placeable: false, colorHint: '#f97316' },
   [ItemId.MusicDiscChirp]: { id: ItemId.MusicDiscChirp, name: 'Music Disc (Chirp)', tiles: [351, 351, 351], hardness: 0, sound: 'glass', placeable: false, colorHint: '#ef4444' },
+
+  // Expanded Minecraft Biomes, Combat, Trials & Utility (tiles 352..404)
+  [ItemId.AcaciaPlanks]: { id: ItemId.AcaciaPlanks, name: 'Acacia Planks', tiles: [352, 352, 352], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, fuelValue: 1, colorHint: '#ba6337' },
+  [ItemId.CherryLog]: { id: ItemId.CherryLog, name: 'Cherry Log', tiles: [7, 353, 7], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, fuelValue: 1, colorHint: '#3b242c' },
+  [ItemId.CherryLeaves]: { id: ItemId.CherryLeaves, name: 'Cherry Leaves', tiles: [354, 354, 354], transparent: true, hardness: 0.2, tool: 'shears', sound: 'leaves', placeable: true, colorHint: '#f7a8c8' },
+  [ItemId.CherryPlanks]: { id: ItemId.CherryPlanks, name: 'Cherry Planks', tiles: [355, 355, 355], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, fuelValue: 1, colorHint: '#e5a3b0' },
+  [ItemId.PaleOakLog]: { id: ItemId.PaleOakLog, name: 'Pale Oak Log', tiles: [7, 356, 7], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, fuelValue: 1, colorHint: '#5c5957' },
+  [ItemId.PaleOakLeaves]: { id: ItemId.PaleOakLeaves, name: 'Pale Oak Leaves', tiles: [357, 357, 357], transparent: true, hardness: 0.2, tool: 'shears', sound: 'leaves', placeable: true, colorHint: '#7c827a' },
+  [ItemId.PaleOakPlanks]: { id: ItemId.PaleOakPlanks, name: 'Pale Oak Planks', tiles: [358, 358, 358], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, fuelValue: 1, colorHint: '#dcd4ce' },
+  [ItemId.PaleMoss]: { id: ItemId.PaleMoss, name: 'Pale Moss', tiles: [359, 359, 359], hardness: 0.2, tool: 'hoe', sound: 'leaves', placeable: true, colorHint: '#6e756d' },
+  [ItemId.CreakingHeart]: { id: ItemId.CreakingHeart, name: 'Creaking Heart', tiles: [360, 361, 360], light: 7, hardness: 10.0, tool: 'axe', sound: 'wood', placeable: true, colorHint: '#f97316' },
+  [ItemId.MossBlock]: { id: ItemId.MossBlock, name: 'Moss Block', tiles: [362, 362, 362], hardness: 0.2, tool: 'hoe', sound: 'leaves', placeable: true, colorHint: '#547831' },
+  [ItemId.GlowBerries]: { id: ItemId.GlowBerries, name: 'Glow Berries', tiles: [363, 363, 363], transparent: true, cross: true, light: 12, hardness: 0, sound: 'leaves', placeable: true, food: 3, colorHint: '#f59e0b' },
+  [ItemId.WarpedNylium]: { id: ItemId.WarpedNylium, name: 'Warped Nylium', tiles: [364, 365, 51], hardness: 0.4, tool: 'pick', minTier: 1, drop: ItemId.Netherrack, sound: 'stone', placeable: true, colorHint: '#1d8a82' },
+  [ItemId.WarpedStem]: { id: ItemId.WarpedStem, name: 'Warped Stem', tiles: [366, 367, 366], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, colorHint: '#266b6e' },
+  [ItemId.WarpedPlanks]: { id: ItemId.WarpedPlanks, name: 'Warped Planks', tiles: [368, 368, 368], hardness: 2.0, tool: 'axe', sound: 'wood', placeable: true, colorHint: '#297a78' },
+  [ItemId.WarpedWartBlock]: { id: ItemId.WarpedWartBlock, name: 'Warped Wart Block', tiles: [369, 369, 369], hardness: 1.0, tool: 'hoe', sound: 'leaves', placeable: true, colorHint: '#167a73' },
+  [ItemId.SoulTorch]: { id: ItemId.SoulTorch, name: 'Soul Torch', tiles: [370, 370, 370], transparent: true, cross: true, light: 12, hardness: 0, sound: 'wood', placeable: true, colorHint: '#38bdf8' },
+  [ItemId.ChorusPlant]: { id: ItemId.ChorusPlant, name: 'Chorus Plant', tiles: [371, 371, 371], hardness: 0.4, tool: 'axe', drop: ItemId.ChorusFruit, dropCount: 1, sound: 'wood', placeable: true, colorHint: '#9d65b8' },
+  [ItemId.ChorusFruit]: { id: ItemId.ChorusFruit, name: 'Chorus Fruit', tiles: [372, 372, 372], hardness: 0, sound: 'leaves', placeable: false, food: 4, colorHint: '#c084fc' },
+  [ItemId.PoppedChorusFruit]: { id: ItemId.PoppedChorusFruit, name: 'Popped Chorus Fruit', tiles: [373, 373, 373], hardness: 0, sound: 'stone', placeable: false, colorHint: '#d8b4fe' },
+  [ItemId.EndRod]: { id: ItemId.EndRod, name: 'End Rod', tiles: [374, 374, 374], transparent: true, cross: true, light: 14, hardness: 0, sound: 'glass', placeable: true, colorHint: '#fef9c3' },
+  [ItemId.EndGateway]: { id: ItemId.EndGateway, name: 'End Gateway', tiles: [375, 375, 375], transparent: true, light: 15, hardness: -1, sound: 'glass', placeable: false, colorHint: '#1e1b4b' },
+  [ItemId.CopperBulbOff]: { id: ItemId.CopperBulbOff, name: 'Copper Bulb', tiles: [376, 376, 376], hardness: 3.0, tool: 'pick', minTier: 2, sound: 'stone', placeable: true, colorHint: '#c2693e' },
+  [ItemId.CopperBulbOn]: { id: ItemId.CopperBulbOn, name: 'Copper Bulb (Lit)', tiles: [377, 377, 377], light: 15, hardness: 3.0, tool: 'pick', minTier: 2, drop: ItemId.CopperBulbOff, sound: 'stone', placeable: false, colorHint: '#fbbf24' },
+  [ItemId.RepeaterOff]: { id: ItemId.RepeaterOff, name: 'Redstone Repeater', tiles: [378, 378, 378], hardness: 0, sound: 'stone', placeable: true, colorHint: '#9ca3af' },
+  [ItemId.RepeaterOn]: { id: ItemId.RepeaterOn, name: 'Repeater (Active)', tiles: [379, 379, 379], light: 6, hardness: 0, drop: ItemId.RepeaterOff, sound: 'stone', placeable: false, colorHint: '#ef4444' },
+  [ItemId.Hopper]: { id: ItemId.Hopper, name: 'Hopper', tiles: [380, 381, 381], hardness: 3.0, tool: 'pick', minTier: 1, sound: 'stone', placeable: true, colorHint: '#4b5563' },
+  [ItemId.Observer]: { id: ItemId.Observer, name: 'Observer', tiles: [382, 383, 382], hardness: 3.0, tool: 'pick', minTier: 1, sound: 'stone', placeable: true, colorHint: '#64748b' },
+  [ItemId.Mace]: { id: ItemId.Mace, name: 'Mace', tiles: [384, 384, 384], hardness: 0, sound: 'stone', placeable: false, swordDamage: 10, colorHint: '#60a5fa' },
+  [ItemId.BreezeRod]: { id: ItemId.BreezeRod, name: 'Breeze Rod', tiles: [385, 385, 385], hardness: 0, sound: 'glass', placeable: false, fuelValue: 8, colorHint: '#93c5fd' },
+  [ItemId.HeavyCore]: { id: ItemId.HeavyCore, name: 'Heavy Core', tiles: [386, 386, 386], hardness: 10.0, tool: 'pick', minTier: 1, sound: 'stone', placeable: true, colorHint: '#475569' },
+  [ItemId.WindCharge]: { id: ItemId.WindCharge, name: 'Wind Charge', tiles: [387, 387, 387], hardness: 0, sound: 'glass', placeable: false, colorHint: '#bfdbfe' },
+  [ItemId.Snowball]: { id: ItemId.Snowball, name: 'Snowball', tiles: [388, 388, 388], hardness: 0, sound: 'snow', placeable: false, colorHint: '#f8fafc' },
+  [ItemId.WitherSkeletonSkull]: { id: ItemId.WitherSkeletonSkull, name: 'Wither Skeleton Skull', tiles: [389, 389, 389], hardness: 1.0, tool: 'pick', sound: 'stone', placeable: true, colorHint: '#27272a' },
+  [ItemId.ShulkerShell]: { id: ItemId.ShulkerShell, name: 'Shulker Shell', tiles: [390, 390, 390], hardness: 0, sound: 'stone', placeable: false, colorHint: '#a855f7' },
+  [ItemId.ArmadilloScute]: { id: ItemId.ArmadilloScute, name: 'Armadillo Scute', tiles: [391, 391, 391], hardness: 0, sound: 'leaves', placeable: false, colorHint: '#d6a488' },
+  [ItemId.WolfArmor]: { id: ItemId.WolfArmor, name: 'Wolf Armor', tiles: [392, 392, 392], hardness: 0, sound: 'stone', placeable: false, colorHint: '#d6a488' },
+  [ItemId.Saddle]: { id: ItemId.Saddle, name: 'Saddle', tiles: [393, 393, 393], hardness: 0, sound: 'leaves', placeable: false, colorHint: '#92400e' },
+  [ItemId.OakBoat]: { id: ItemId.OakBoat, name: 'Oak Boat', tiles: [394, 394, 394], hardness: 0, sound: 'wood', placeable: false, colorHint: '#a37b49' },
+  [ItemId.Minecart]: { id: ItemId.Minecart, name: 'Minecart', tiles: [395, 395, 395], hardness: 0, sound: 'stone', placeable: false, colorHint: '#9ca3af' },
+  [ItemId.NameTag]: { id: ItemId.NameTag, name: 'Name Tag', tiles: [396, 396, 396], hardness: 0, sound: 'leaves', placeable: false, colorHint: '#f5d08a' },
+  [ItemId.GoldenCarrot]: { id: ItemId.GoldenCarrot, name: 'Golden Carrot', tiles: [397, 397, 397], hardness: 0, sound: 'leaves', placeable: false, food: 10, colorHint: '#facc15' },
+  [ItemId.PotionFireResistance]: { id: ItemId.PotionFireResistance, name: 'Potion of Fire Resistance', tiles: [398, 398, 398], hardness: 0, sound: 'glass', placeable: false, food: 2, potionEffect: 'fire_res', colorHint: '#fb923c' },
+  [ItemId.PotionRegeneration]: { id: ItemId.PotionRegeneration, name: 'Potion of Regeneration', tiles: [399, 399, 399], hardness: 0, sound: 'glass', placeable: false, food: 2, potionEffect: 'regen', colorHint: '#f472b6' },
+  [ItemId.PotionNightVision]: { id: ItemId.PotionNightVision, name: 'Potion of Night Vision', tiles: [400, 400, 400], hardness: 0, sound: 'glass', placeable: false, food: 2, potionEffect: 'night_vision', colorHint: '#3b82f6' },
+  [ItemId.EchoShard]: { id: ItemId.EchoShard, name: 'Echo Shard', tiles: [401, 401, 401], hardness: 0, sound: 'glass', placeable: false, colorHint: '#14b8a6' },
+  [ItemId.RecoveryCompass]: { id: ItemId.RecoveryCompass, name: 'Recovery Compass', tiles: [402, 402, 402], hardness: 0, sound: 'stone', placeable: false, colorHint: '#2dd4bf' },
+  [ItemId.CopperDoorClosed]: { id: ItemId.CopperDoorClosed, name: 'Copper Door', tiles: [403, 403, 403], transparent: true, hardness: 3.0, tool: 'pick', minTier: 2, sound: 'stone', placeable: true, colorHint: '#d67c4b' },
+  [ItemId.CopperDoorOpen]: { id: ItemId.CopperDoorOpen, name: 'Copper Door (Open)', tiles: [404, 404, 404], transparent: true, cross: true, hardness: 3.0, tool: 'pick', drop: ItemId.CopperDoorClosed, sound: 'stone', placeable: false, colorHint: '#d67c4b' },
 };
 
 export function getBlockBreakParams(blockId: ItemId, heldId: ItemId, enchanted = false) {
@@ -985,6 +1092,8 @@ export function getBlockBreakParams(blockId: ItemId, heldId: ItemId, enchanted =
       blockId === ItemId.BirchLeaves ||
       blockId === ItemId.JungleLeaves ||
       blockId === ItemId.AcaciaLeaves ||
+      blockId === ItemId.CherryLeaves ||
+      blockId === ItemId.PaleOakLeaves ||
       blockId === ItemId.AzaleaLeaves;
     if (isShears) {
       speed = isLeaves ? 15 : 5;
@@ -1015,7 +1124,16 @@ export function getBlockBreakParams(blockId: ItemId, heldId: ItemId, enchanted =
   return { unbreakable: false, instant: false, canHarvest, blockMaxHp, damagePerHit };
 }
 
-const ANY_PLANKS = [ItemId.Planks, ItemId.SprucePlanks, ItemId.BirchPlanks, ItemId.JunglePlanks];
+const ANY_PLANKS = [
+  ItemId.Planks,
+  ItemId.SprucePlanks,
+  ItemId.BirchPlanks,
+  ItemId.JunglePlanks,
+  ItemId.AcaciaPlanks,
+  ItemId.CherryPlanks,
+  ItemId.PaleOakPlanks,
+  ItemId.WarpedPlanks,
+];
 const ANY_WOOL = [ItemId.Wool, ItemId.WoolRed, ItemId.WoolBlue, ItemId.WoolYellow, ItemId.WoolGreen];
 const ANY_COBBLE = [ItemId.Cobble, ItemId.Deepslate];
 
@@ -1102,7 +1220,10 @@ export const RECIPES: Recipe[] = [
   shapelessRec('planks_pine', ItemId.SprucePlanks, 4, 'Basics', [ItemId.PineLog]),
   shapelessRec('planks_birch', ItemId.BirchPlanks, 4, 'Basics', [ItemId.BirchLog]),
   shapelessRec('planks_jungle', ItemId.JunglePlanks, 4, 'Basics', [ItemId.JungleLog]),
-  shapelessRec('planks_acacia', ItemId.Planks, 4, 'Basics', [ItemId.AcaciaLog]),
+  shapelessRec('planks_acacia', ItemId.AcaciaPlanks, 4, 'Basics', [ItemId.AcaciaLog]),
+  shapelessRec('planks_cherry', ItemId.CherryPlanks, 4, 'Basics', [ItemId.CherryLog]),
+  shapelessRec('planks_pale_oak', ItemId.PaleOakPlanks, 4, 'Basics', [ItemId.PaleOakLog]),
+  shapelessRec('planks_warped', ItemId.WarpedPlanks, 4, 'Basics', [ItemId.WarpedStem]),
   shaped('sticks', ItemId.Stick, 4, 'Basics', ['P', 'P'], { P: ANY_PLANKS }),
   shaped('workbench', ItemId.CraftingTable, 1, 'Basics', ['PP', 'PP'], { P: ANY_PLANKS }),
   shaped('torch_coal', ItemId.Torch, 4, 'Basics', ['C', 'S'], { C: [ItemId.Coal, ItemId.Charcoal], S: ItemId.Stick }),
@@ -1309,6 +1430,29 @@ export const RECIPES: Recipe[] = [
   shaped('chain_chest', ItemId.ChainChestplate, 1, 'Armor', ['C C', 'CCC', 'CCC'], { C: ItemId.Chain }),
   shaped('chain_legs', ItemId.ChainLeggings, 1, 'Armor', ['CCC', 'C C', 'C C'], { C: ItemId.Chain }),
   shaped('chain_boots', ItemId.ChainBoots, 1, 'Armor', ['C C', 'C C'], { C: ItemId.Chain }),
+
+  // Modern 1.19–1.21, End Cities, Combat & Redstone Additions
+  shaped('soul_torch', ItemId.SoulTorch, 4, 'Basics', ['C', 'S', 'N'], { C: [ItemId.Coal, ItemId.Charcoal], S: ItemId.Stick, N: ItemId.SoulSand }),
+  shaped('shulker_box', ItemId.ShulkerBox, 1, 'Building', ['S', 'C', 'S'], { S: ItemId.ShulkerShell, C: ItemId.Chest }),
+  shaped('mace_craft', ItemId.Mace, 1, 'Tools', ['H', 'B'], { H: ItemId.HeavyCore, B: ItemId.BreezeRod }),
+  shapelessRec('wind_charge_craft', ItemId.WindCharge, 4, 'Tools', [ItemId.BreezeRod]),
+  shaped('wolf_armor_craft', ItemId.WolfArmor, 1, 'Armor', ['A  ', 'AAA', 'A A'], { A: ItemId.ArmadilloScute }),
+  shaped('oak_boat_craft', ItemId.OakBoat, 1, 'Tools', ['P P', 'PPP'], { P: ANY_PLANKS }),
+  shaped('minecart_craft', ItemId.Minecart, 1, 'Tools', ['I I', 'III'], { I: ItemId.IronIngot }),
+  shaped('saddle_craft', ItemId.Saddle, 1, 'Tools', ['LLL', 'I I'], { L: ItemId.Leather, I: ItemId.IronIngot }),
+  shaped('copper_bulb_craft', ItemId.CopperBulbOff, 4, 'Redstone', [' C ', 'CBC', ' R '], { C: ItemId.CopperBlock, B: ItemId.BlazeRod, R: ItemId.RedstoneDust }),
+  shaped('repeater_craft', ItemId.RepeaterOff, 1, 'Redstone', ['TRT', 'SSS'], { T: ItemId.RedstoneTorch, R: ItemId.RedstoneDust, S: [ItemId.Stone, ItemId.SmoothStone] }),
+  shaped('hopper_craft', ItemId.Hopper, 1, 'Redstone', ['I I', 'ICI', ' I '], { I: ItemId.IronIngot, C: ItemId.Chest }),
+  shaped('observer_craft', ItemId.Observer, 1, 'Redstone', ['CCC', 'RRQ', 'CCC'], { C: ANY_COBBLE, R: ItemId.RedstoneDust, Q: ItemId.Quartz }),
+  shaped('end_rod_craft', ItemId.EndRod, 4, 'Building', ['B', 'P'], { B: ItemId.BlazeRod, P: ItemId.PoppedChorusFruit }),
+  shaped('purpur_popped', ItemId.PurpurBlock, 4, 'Building', ['PP', 'PP'], { P: ItemId.PoppedChorusFruit }),
+  shaped('copper_door_craft', ItemId.CopperDoorClosed, 3, 'Building', ['CC', 'CC', 'CC'], { C: ItemId.CopperIngot }),
+  shaped('golden_carrot_craft', ItemId.GoldenCarrot, 1, 'Food', ['NNN', 'NCN', 'NNN'], { N: ItemId.GoldNugget, C: ItemId.Carrot }),
+  shapelessRec('potion_fire_res', ItemId.PotionFireResistance, 1, 'Food', [ItemId.Glass, ItemId.NetherWart, ItemId.BlazePowder, ItemId.Slimeball]),
+  shapelessRec('potion_regen', ItemId.PotionRegeneration, 1, 'Food', [ItemId.Glass, ItemId.NetherWart, ItemId.GhastTear]),
+  shapelessRec('potion_night_vision', ItemId.PotionNightVision, 1, 'Food', [ItemId.Glass, ItemId.NetherWart, ItemId.GoldenCarrot]),
+  shaped('recovery_compass_craft', ItemId.RecoveryCompass, 1, 'Tools', ['EEE', 'ECE', 'EEE'], { E: ItemId.EchoShard, C: ItemId.Compass }),
+  shaped('snow_block_from_balls', ItemId.Snow, 1, 'Building', ['SS', 'SS'], { S: ItemId.Snowball }),
 ];
 
 function itemMatchesSpec(id: ItemId, spec: ItemId | ItemId[]): boolean {
@@ -1422,7 +1566,11 @@ export const SMELT_RECIPES: SmeltRecipe[] = [
   { id: 'smelt_charcoal_pine', input: ItemId.PineLog, out: ItemId.Charcoal, count: 1, xp: 2 },
   { id: 'smelt_charcoal_birch', input: ItemId.BirchLog, out: ItemId.Charcoal, count: 1, xp: 2 },
   { id: 'smelt_charcoal_jungle', input: ItemId.JungleLog, out: ItemId.Charcoal, count: 1, xp: 2 },
+  { id: 'smelt_charcoal_acacia', input: ItemId.AcaciaLog, out: ItemId.Charcoal, count: 1, xp: 2 },
+  { id: 'smelt_charcoal_cherry', input: ItemId.CherryLog, out: ItemId.Charcoal, count: 1, xp: 2 },
+  { id: 'smelt_charcoal_pale', input: ItemId.PaleOakLog, out: ItemId.Charcoal, count: 1, xp: 2 },
   { id: 'smelt_netherbrick', input: ItemId.Netherrack, out: ItemId.NetherBrick, count: 1, xp: 3 },
+  { id: 'smelt_popped_chorus', input: ItemId.ChorusFruit, out: ItemId.PoppedChorusFruit, count: 1, xp: 3 },
 ];
 
 export const CREATIVE_PALETTE: ItemId[] = [
@@ -1460,6 +1608,15 @@ export const CREATIVE_PALETTE: ItemId[] = [
   ItemId.AzaleaLeaves, ItemId.BoneMeal, ItemId.FireworkRocket, ItemId.Elytra,
   ItemId.ChainHelmet, ItemId.ChainChestplate, ItemId.ChainLeggings, ItemId.ChainBoots,
   ItemId.MusicDiscCat, ItemId.MusicDiscPigstep, ItemId.MusicDiscChirp,
+  ItemId.AcaciaPlanks, ItemId.CherryLog, ItemId.CherryLeaves, ItemId.CherryPlanks,
+  ItemId.PaleOakLog, ItemId.PaleOakLeaves, ItemId.PaleOakPlanks, ItemId.PaleMoss, ItemId.CreakingHeart,
+  ItemId.MossBlock, ItemId.GlowBerries, ItemId.WarpedNylium, ItemId.WarpedStem, ItemId.WarpedPlanks, ItemId.WarpedWartBlock,
+  ItemId.SoulTorch, ItemId.ChorusPlant, ItemId.ChorusFruit, ItemId.PoppedChorusFruit, ItemId.EndRod,
+  ItemId.CopperBulbOff, ItemId.RepeaterOff, ItemId.Hopper, ItemId.Observer, ItemId.CopperDoorClosed,
+  ItemId.Mace, ItemId.BreezeRod, ItemId.HeavyCore, ItemId.WindCharge, ItemId.Snowball,
+  ItemId.WitherSkeletonSkull, ItemId.ShulkerShell, ItemId.ArmadilloScute, ItemId.WolfArmor,
+  ItemId.Saddle, ItemId.OakBoat, ItemId.Minecart, ItemId.GoldenCarrot,
+  ItemId.PotionFireResistance, ItemId.PotionRegeneration, ItemId.PotionNightVision, ItemId.EchoShard, ItemId.RecoveryCompass,
 ];
 
 export interface FamousSeedPreset {
@@ -1473,6 +1630,10 @@ export const FAMOUS_MC_SEEDS: FamousSeedPreset[] = [
   { seedRaw: 'glacier', title: 'Glacier', desc: 'Frozen arches, ice spikes & snow cliffs' },
   { seedRaw: '404', title: '404 Challenge', desc: 'Gravel sinkhole dropping into lava caves' },
   { seedRaw: 'notch', title: 'Notch', desc: 'Oak plains right beside a lively village' },
+  { seedRaw: 'cherry', title: 'Cherry Grove', desc: 'Pink cherry blossom peaks & spring valleys' },
+  { seedRaw: 'savanna', title: 'Savanna Plateau', desc: 'Acacia flat-top trees, horses & armadillos' },
+  { seedRaw: 'palegarden', title: 'Pale Garden', desc: 'Misty pale oak woods & Creaking Hearts' },
+  { seedRaw: 'lush', title: 'Lush Caverns', desc: 'Glow berry & moss caves beneath flowering azaleas' },
   { seedRaw: '3257840388504953787', title: 'Pack.png', desc: 'Classic title screen hill & bay' },
   { seedRaw: 'mushroom', title: 'Mushroom Isle', desc: 'Mycelium island, giant fungi & Mooshrooms' },
   { seedRaw: 'temple', title: 'Desert Temple', desc: 'Sweeping desert dunes & sandstone pyramid' },
@@ -1511,6 +1672,10 @@ export interface ResolvedSeedProfile {
     | 'jungle'
     | 'mesa'
     | 'stronghold'
+    | 'cherry'
+    | 'savanna'
+    | 'palegarden'
+    | 'lush'
     | 'standard';
   tempBias: number;
   moistBias: number;
@@ -1640,6 +1805,38 @@ export function resolveMinecraftSeed(rawInput: string | number | undefined | nul
       label: 'Stronghold & End Portal', archetype: 'stronghold',
       tempBias: -0.05, moistBias: 0.12, reliefScale: 1.1, caveScale: 1.35, overhangFactor: 0.2,
       spawnBiomeHint: 'Oak Forest', landmark: 'stronghold',
+    };
+  }
+  if (lower === 'cherry' || lower === 'blossom') {
+    return {
+      seedRaw: raw, numericSeed, seed64,
+      label: 'Cherry Grove Peaks', archetype: 'cherry',
+      tempBias: 0.05, moistBias: 0.18, reliefScale: 1.22, caveScale: 1.05, overhangFactor: 0.2,
+      spawnBiomeHint: 'Cherry Grove', landmark: 'village',
+    };
+  }
+  if (lower === 'savanna' || lower === 'acacia') {
+    return {
+      seedRaw: raw, numericSeed, seed64,
+      label: 'Savanna Plateau', archetype: 'savanna',
+      tempBias: 0.34, moistBias: -0.15, reliefScale: 1.15, caveScale: 1.0, overhangFactor: 0.2,
+      spawnBiomeHint: 'Savanna', landmark: 'village',
+    };
+  }
+  if (lower === 'palegarden' || lower === 'pale' || lower === 'creaking') {
+    return {
+      seedRaw: raw, numericSeed, seed64,
+      label: 'Pale Garden Woods', archetype: 'palegarden',
+      tempBias: -0.08, moistBias: 0.22, reliefScale: 1.05, caveScale: 1.2, overhangFactor: 0.15,
+      spawnBiomeHint: 'Pale Garden', landmark: 'forest_cabin',
+    };
+  }
+  if (lower === 'lush' || lower === 'azalea') {
+    return {
+      seedRaw: raw, numericSeed, seed64,
+      label: 'Lush Caverns & Azalea', archetype: 'lush',
+      tempBias: 0.08, moistBias: 0.35, reliefScale: 1.05, caveScale: 1.45, overhangFactor: 0.25,
+      spawnBiomeHint: 'Oak Forest', landmark: 'cavern_pit',
     };
   }
   if (raw === '3257840388504953787') {

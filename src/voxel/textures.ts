@@ -1723,6 +1723,85 @@ export function createAtlasBundle(maxAnisotropy = 4): AtlasBundle {
   discTile(350, '#291512', '#fb923c');
   discTile(351, '#18181b', '#ef4444');
 
+  // 352..355: Acacia Planks, Cherry Log, Cherry Leaves, Cherry Planks
+  planks(352, [176, 94, 52], '#c46f40', '#874523', '#964f2a');
+  tile(353, [58, 34, 42], 12, (ox, oy) => { for (let x = 2; x < 16; x += 4) for (let y = 0; y < 16; y++) dot(ox, oy, x, y, y % 3 ? '#26141a' : '#704452'); });
+  tile(354, [244, 166, 200], 20, (ox, oy) => {
+    for (let i = 0; i < 20; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 3 === 0 ? '#fbcfe8' : '#db6397');
+    dot(ox, oy, 4, 4, '#ffffff'); dot(ox, oy, 11, 10, '#ffffff');
+  });
+  planks(355, [229, 162, 176], '#f2b8c4', '#b87686', '#c98595');
+
+  // 356..361: Pale Oak Log, Leaves, Planks, Pale Moss, Creaking Heart
+  tile(356, [88, 84, 82], 12, (ox, oy) => { for (let x = 2; x < 16; x += 4) for (let y = 0; y < 16; y++) dot(ox, oy, x, y, y % 3 ? '#3f3c3a' : '#b8b2ac'); });
+  tile(357, [122, 128, 120], 18, (ox, oy) => { for (let i = 0; i < 18; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 2 ? '#9ca398' : '#585e56'); });
+  planks(358, [220, 212, 206], '#ede7e1', '#a39a93', '#b8aea6');
+  tile(359, [108, 115, 107], 16, (ox, oy) => { for (let i = 0; i < 20; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 2 ? '#8f998d' : '#4f544e'); });
+  tile(360, [68, 62, 60], 12, (ox, oy) => { rect(ox, oy, 5, 5, 6, 6, '#ea580c'); rect(ox, oy, 6, 6, 4, 4, '#facc15'); });
+  tile(361, [74, 68, 66], 12, (ox, oy) => { borderBevel(ox, oy, '#9a9490', '#383432'); rect(ox, oy, 6, 4, 4, 8, '#f97316'); rect(ox, oy, 7, 5, 2, 6, '#fde047'); });
+
+  // 362..363: Moss Block & Glow Berries
+  tile(362, [84, 120, 48], 18, (ox, oy) => { for (let i = 0; i < 22; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 2 ? '#a3c958' : '#3a5920'); });
+  { const [ox, oy] = clearTile(363); rect(ox, oy, 7, 1, 2, 12, '#4d7c0f'); rect(ox, oy, 5, 5, 3, 3, '#f59e0b'); dot(ox, oy, 6, 6, '#fef08a'); rect(ox, oy, 8, 9, 3, 3, '#f59e0b'); dot(ox, oy, 9, 10, '#fef08a'); }
+
+  // 364..370: Warped Nylium, Warped Stem, Warped Planks, Warped Wart Block, Soul Torch
+  tile(364, [24, 134, 128], 18, (ox, oy) => { for (let i = 0; i < 16; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 2 ? '#2dd4bf' : '#115e59'); });
+  tile(365, [106, 36, 36], 14, (ox, oy) => { rect(ox, oy, 0, 0, 16, 4, '#14b8a6'); });
+  tile(366, [38, 104, 108], 12, (ox, oy) => { rect(ox, oy, 3, 3, 10, 10, '#5eead4'); });
+  tile(367, [34, 92, 98], 14, (ox, oy) => { for (let x = 2; x < 16; x += 3) for (let y = 0; y < 16; y++) dot(ox, oy, x, y, '#2dd4bf'); });
+  planks(368, [42, 122, 118], '#379c97', '#1c5957', '#226966');
+  tile(369, [20, 122, 115], 20, (ox, oy) => { for (let i = 0; i < 20; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 2 ? '#2dd4bf' : '#0f524c'); });
+  { const [ox, oy] = clearTile(370); rect(ox, oy, 7, 7, 2, 8, '#7c552e'); rect(ox, oy, 6, 4, 4, 3, '#38bdf8'); dot(ox, oy, 7, 3, '#bae6fd'); }
+
+  // 371..375: Chorus Plant, Chorus Fruit, Popped Chorus, End Rod, End Gateway
+  tile(371, [118, 66, 138], 14, (ox, oy) => { borderBevel(ox, oy, '#c084fc', '#4c1d95'); for (let i = 0; i < 12; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, '#e9d5ff'); });
+  gem(372, '#f3e8ff', '#a855f7', '#581c87');
+  gem(373, '#fae8ff', '#d8b4fe', '#7e22ce');
+  { const [ox, oy] = clearTile(374); rect(ox, oy, 6, 12, 4, 3, '#a855f7'); rect(ox, oy, 7, 2, 2, 10, '#fef9c3'); dot(ox, oy, 7, 2, '#ffffff'); }
+  tile(375, [12, 10, 28], 10, (ox, oy) => { for (let i = 0; i < 24; i++) dot(ox, oy, (rn() * 16) | 0, (rn() * 16) | 0, i % 3 ? '#2dd4bf' : '#818cf8'); });
+
+  // 376..383: Copper Bulb Off/On, Repeater Off/On, Hopper, Observer
+  tile(376, [186, 100, 62], 12, (ox, oy) => { borderBevel(ox, oy, '#ea8c5e', '#75391e'); rect(ox, oy, 5, 5, 6, 6, '#3b2416'); });
+  tile(377, [202, 114, 68], 12, (ox, oy) => { borderBevel(ox, oy, '#f59e0b', '#854d0e'); rect(ox, oy, 4, 4, 8, 8, '#fbbf24'); rect(ox, oy, 6, 6, 4, 4, '#fef9c3'); });
+  tile(378, [142, 146, 152], 10, (ox, oy) => { borderBevel(ox, oy, '#cbd5e1', '#475569'); rect(ox, oy, 4, 7, 8, 2, '#7f1d1d'); rect(ox, oy, 3, 5, 2, 5, '#991b1b'); rect(ox, oy, 11, 5, 2, 5, '#991b1b'); });
+  tile(379, [142, 146, 152], 10, (ox, oy) => { borderBevel(ox, oy, '#cbd5e1', '#475569'); rect(ox, oy, 4, 7, 8, 2, '#ef4444'); rect(ox, oy, 3, 5, 2, 5, '#fca5a5'); rect(ox, oy, 11, 5, 2, 5, '#fca5a5'); });
+  tile(380, [74, 78, 86], 10, (ox, oy) => { borderBevel(ox, oy, '#94a3b8', '#1f2937'); rect(ox, oy, 3, 3, 10, 10, '#1e293b'); });
+  tile(381, [74, 78, 86], 10, (ox, oy) => { borderBevel(ox, oy, '#94a3b8', '#1f2937'); rect(ox, oy, 5, 9, 6, 6, '#334155'); });
+  tile(382, [104, 108, 116], 12, (ox, oy) => { borderBevel(ox, oy, '#cbd5e1', '#334155'); dot(ox, oy, 7, 4, '#ef4444'); dot(ox, oy, 8, 4, '#ef4444'); });
+  tile(383, [96, 100, 108], 12, (ox, oy) => { borderBevel(ox, oy, '#cbd5e1', '#334155'); rect(ox, oy, 3, 5, 3, 2, '#e2e8f0'); rect(ox, oy, 10, 5, 3, 2, '#e2e8f0'); rect(ox, oy, 5, 9, 6, 3, '#ef4444'); });
+
+  // 384..395: Mace, Breeze Rod, Heavy Core, Wind Charge, Snowball, Wither Skull, Shulker Shell, Scute, Wolf Armor, Saddle, Boat, Minecart
+  { const [ox, oy] = clearTile(384); for (let i = 3; i <= 10; i++) dot(ox, oy, i, 15 - i, '#93c5fd'); rect(ox, oy, 8, 2, 6, 6, '#475569'); rect(ox, oy, 9, 3, 4, 4, '#60a5fa'); dot(ox, oy, 12, 3, '#e0f2fe'); }
+  { const [ox, oy] = clearTile(385); for (let i = 3; i <= 12; i++) { dot(ox, oy, i, 15 - i, i % 2 ? '#60a5fa' : '#bae6fd'); dot(ox, oy, i - 1, 15 - i, '#3b82f6'); } }
+  tile(386, [72, 82, 96], 10, (ox, oy) => { borderBevel(ox, oy, '#94a3b8', '#1e293b'); rect(ox, oy, 5, 5, 6, 6, '#38bdf8'); });
+  gem(387, '#eff6ff', '#bfdbfe', '#60a5fa');
+  gem(388, '#ffffff', '#e2e8f0', '#94a3b8');
+  tile(389, [38, 38, 42], 8, (ox, oy) => { rect(ox, oy, 3, 7, 3, 2, '#9ca3af'); rect(ox, oy, 10, 7, 3, 2, '#9ca3af'); rect(ox, oy, 6, 11, 4, 3, '#52525b'); });
+  gem(390, '#e9d5ff', '#a855f7', '#6b21a8');
+  gem(391, '#f5d0b5', '#d6a488', '#8a5c42');
+  { const [ox, oy] = clearTile(392); rect(ox, oy, 4, 4, 8, 7, '#d6a488'); rect(ox, oy, 5, 5, 6, 5, '#e7c6b0'); rect(ox, oy, 4, 11, 2, 3, '#8a5c42'); rect(ox, oy, 10, 11, 2, 3, '#8a5c42'); }
+  { const [ox, oy] = clearTile(393); rect(ox, oy, 3, 5, 10, 6, '#92400e'); rect(ox, oy, 5, 4, 6, 2, '#b45309'); rect(ox, oy, 5, 11, 2, 2, '#cbd5e1'); rect(ox, oy, 9, 11, 2, 2, '#cbd5e1'); }
+  { const [ox, oy] = clearTile(394); rect(ox, oy, 2, 8, 12, 5, '#a37b49'); rect(ox, oy, 4, 6, 8, 2, '#78562b'); rect(ox, oy, 3, 12, 10, 2, '#593b1d'); }
+  { const [ox, oy] = clearTile(395); rect(ox, oy, 2, 5, 12, 7, '#64748b'); rect(ox, oy, 4, 6, 8, 4, '#334155'); dot(ox, oy, 4, 12, '#cbd5e1'); dot(ox, oy, 11, 12, '#cbd5e1'); }
+
+  // 396..404: Name Tag, Golden Carrot, Potions (Fire Res, Regen, Night Vision), Echo Shard, Recovery Compass, Copper Door
+  { const [ox, oy] = clearTile(396); rect(ox, oy, 3, 6, 9, 6, '#f5d08a'); rect(ox, oy, 5, 8, 5, 2, '#78350f'); dot(ox, oy, 11, 5, '#cbd5e1'); }
+  { const [ox, oy] = clearTile(397); for (let i = 4; i <= 11; i++) rect(ox, oy, i, 15 - i, 2, 2, '#facc15'); rect(ox, oy, 11, 3, 3, 3, '#4ade80'); }
+  const brewFlask = (idx: number, liquid: string, shine: string) => {
+    const [ox, oy] = clearTile(idx);
+    rect(ox, oy, 6, 2, 4, 3, '#cbd5e1');
+    rect(ox, oy, 7, 1, 2, 2, '#92400e');
+    rect(ox, oy, 4, 6, 8, 8, liquid);
+    dot(ox, oy, 5, 7, shine); dot(ox, oy, 5, 8, shine);
+  };
+  brewFlask(398, '#fb923c', '#fef08a');
+  brewFlask(399, '#f472b6', '#fbcfe8');
+  brewFlask(400, '#3b82f6', '#bae6fd');
+  gem(401, '#5eead4', '#0d9488', '#134e4a');
+  { const [ox, oy] = clearTile(402); for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) if (Math.hypot(x - 7.5, y - 7.5) < 4.5) dot(ox, oy, x, y, '#0f766e'); rect(ox, oy, 7, 4, 2, 5, '#5eead4'); }
+  tile(403, [204, 116, 72], 12, (ox, oy) => { borderBevel(ox, oy, '#f0a67e', '#783a1e'); rect(ox, oy, 4, 3, 8, 4, '#38bdf8'); dot(ox, oy, 12, 8, '#783a1e'); });
+  { const [ox, oy] = clearTile(404); rect(ox, oy, 0, 0, 4, 16, '#cc7448'); }
+
   const atlasTexture = new THREE.CanvasTexture(canvas);
   atlasTexture.magFilter = THREE.NearestFilter;
   atlasTexture.minFilter = THREE.NearestFilter;

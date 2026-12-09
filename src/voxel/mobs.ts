@@ -35,7 +35,21 @@ export type MobType =
   | 'panda'
   | 'turtle'
   | 'cat'
-  | 'goat';
+  | 'goat'
+  | 'wither'
+  | 'warden'
+  | 'creaking'
+  | 'shulker'
+  | 'breeze'
+  | 'drowned'
+  | 'guardian'
+  | 'phantom'
+  | 'pillager'
+  | 'armadillo'
+  | 'snow_golem'
+  | 'camel'
+  | 'axolotl'
+  | 'frog';
 
 export interface MobEntity {
   id: number;
@@ -48,6 +62,8 @@ export interface MobEntity {
   tail?: THREE.Group;
   woolParts?: THREE.Object3D[];
   collarMesh?: THREE.Object3D;
+  saddleMesh?: THREE.Object3D;
+  armorMesh?: THREE.Object3D;
   hp: number;
   maxHp: number;
   x: number;
@@ -63,6 +79,8 @@ export interface MobEntity {
   aggro: boolean;
   tamed?: boolean;
   sheared?: boolean;
+  saddled?: boolean;
+  armored?: boolean;
   radius: number;
   height: number;
 }
@@ -81,7 +99,7 @@ export interface DroppedItem {
 }
 
 export interface ProjectileEntity {
-  kind: 'arrow' | 'pearl' | 'fireball' | 'bobber' | 'potion';
+  kind: 'arrow' | 'pearl' | 'fireball' | 'bobber' | 'potion' | 'wind_charge' | 'snowball' | 'wither_skull' | 'shulker_bullet' | 'sonic_boom';
   mesh: THREE.Group;
   x: number;
   y: number;
@@ -787,6 +805,209 @@ export class MobManager {
         })
       ),
       goatHorn: flat(0x47403b),
+
+      // MOUNTS & WOLF ARMOR
+      saddleLeather: flat(0x7a421e),
+      wolfArmorMat: lamb(
+        makePixelTex([196, 150, 96], 12, (x) => {
+          x.fillStyle = '#7a4f34';
+          x.fillRect(0, 12, 16, 4);
+        })
+      ),
+
+      // WITHER BOSS
+      witherSkin: flat(0x1e1b22),
+      witherRib: flat(0x3a3642),
+      witherBossFace: glow(
+        makePixelTex([28, 25, 32], 8, (x) => {
+          x.fillStyle = '#e2e8f0';
+          x.fillRect(2, 5, 4, 3);
+          x.fillRect(10, 5, 4, 3);
+          x.fillRect(4, 11, 8, 2);
+        })
+      ),
+
+      // WARDEN
+      wardenBody: lamb(
+        makePixelTex([14, 34, 44], 12, (x) => {
+          x.fillStyle = '#22d3ee';
+          x.fillRect(3, 5, 10, 2);
+          x.fillRect(4, 9, 8, 2);
+        })
+      ),
+      wardenCore: glow(
+        makePixelTex([14, 34, 44], 8, (x) => {
+          x.fillStyle = '#22d3ee';
+          x.fillRect(4, 4, 8, 8);
+          x.fillStyle = '#a5f3fc';
+          x.fillRect(6, 6, 4, 4);
+        })
+      ),
+      wardenFace: lamb(
+        makePixelTex([16, 42, 54], 10, (x) => {
+          x.fillStyle = '#d1d5db';
+          x.fillRect(4, 9, 8, 3);
+        })
+      ),
+      wardenHorn: flat(0x164e63),
+
+      // CREAKING
+      creakingWood: lamb(
+        makePixelTex([72, 68, 66], 16, (x) => {
+          x.fillStyle = '#3f3d3b';
+          x.fillRect(2, 0, 2, 16);
+          x.fillRect(10, 0, 2, 16);
+        })
+      ),
+      creakingFace: glow(
+        makePixelTex([72, 68, 66], 10, (x) => {
+          x.fillStyle = '#fb923c';
+          x.fillRect(2, 4, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+          x.fillRect(6, 9, 3, 2);
+        })
+      ),
+
+      // SHULKER
+      shulkerShell: flat(0x8b4c89),
+      shulkerHead: lamb(
+        makePixelTex([235, 224, 200], 8, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 6, 3, 2);
+          x.fillRect(10, 6, 3, 2);
+        })
+      ),
+
+      // BREEZE
+      breezeBody: flat(0x524c8c),
+      breezeWind: new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.68 }),
+      breezeFace: glow(
+        makePixelTex([82, 76, 140], 10, (x) => {
+          x.fillStyle = '#67e8f9';
+          x.fillRect(2, 4, 4, 3);
+          x.fillRect(10, 4, 4, 3);
+          x.fillStyle = '#312e81';
+          x.fillRect(1, 2, 14, 2);
+        })
+      ),
+
+      // DROWNED
+      drownedSkin: lamb(
+        makePixelTex([62, 134, 128], 16, (x) => {
+          x.fillStyle = '#2e6f68';
+          x.fillRect(0, 12, 16, 4);
+        })
+      ),
+      drownedFace: glow(
+        makePixelTex([62, 134, 128], 12, (x) => {
+          x.fillStyle = '#5eead4';
+          x.fillRect(2, 5, 4, 2);
+          x.fillRect(10, 5, 4, 2);
+        })
+      ),
+
+      // GUARDIAN
+      guardianSkin: flat(0x4b8f8c),
+      guardianSpike: flat(0xc27848),
+      guardianFace: lamb(
+        makePixelTex([75, 143, 140], 10, (x) => {
+          x.fillStyle = '#f8fafc';
+          x.fillRect(4, 4, 8, 8);
+          x.fillStyle = '#dc2626';
+          x.fillRect(6, 6, 4, 4);
+          x.fillStyle = '#18181b';
+          x.fillRect(7, 7, 2, 2);
+        })
+      ),
+
+      // PHANTOM
+      phantomBody: flat(0x3a4a7a),
+      phantomFace: glow(
+        makePixelTex([58, 74, 122], 10, (x) => {
+          x.fillStyle = '#4ade80';
+          x.fillRect(2, 5, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+        })
+      ),
+
+      // PILLAGER
+      pillagerCoat: flat(0x4a3832),
+      pillagerSkin: flat(0x9ea5a0),
+      pillagerFace: lamb(
+        makePixelTex([158, 165, 160], 10, (x) => {
+          x.fillStyle = '#3f2e26';
+          x.fillRect(2, 4, 12, 2);
+          x.fillStyle = '#ffffff';
+          x.fillRect(2, 6, 4, 2);
+          x.fillRect(10, 6, 4, 2);
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 6, 2, 2);
+          x.fillRect(11, 6, 2, 2);
+        })
+      ),
+
+      // ARMADILLO
+      armadilloShell: lamb(
+        makePixelTex([168, 120, 102], 14, (x) => {
+          x.fillStyle = '#855342';
+          x.fillRect(0, 4, 16, 2);
+          x.fillRect(0, 10, 16, 2);
+        })
+      ),
+      armadilloFace: lamb(
+        makePixelTex([176, 134, 118], 10, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 2, 2);
+          x.fillRect(12, 5, 2, 2);
+        })
+      ),
+
+      // SNOW GOLEM
+      snowGolemBody: flat(0xf1f5f9),
+      snowGolemFace: lamb(
+        makePixelTex([218, 118, 28], 12, (x) => {
+          x.fillStyle = '#1f1206';
+          x.fillRect(3, 4, 3, 3);
+          x.fillRect(10, 4, 3, 3);
+          x.fillRect(4, 10, 8, 3);
+        })
+      ),
+
+      // CAMEL
+      camelCoat: lamb(makePixelTex([208, 168, 98], 14)),
+      camelFace: lamb(
+        makePixelTex([208, 168, 98], 10, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 2, 2);
+          x.fillRect(12, 5, 2, 2);
+        })
+      ),
+
+      // AXOLOTL
+      axolotlBody: flat(0xf4a6c2),
+      axolotlGill: flat(0xe11d48),
+      axolotlFace: lamb(
+        makePixelTex([244, 166, 194], 8, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 6, 2, 2);
+          x.fillRect(12, 6, 2, 2);
+          x.fillRect(5, 10, 6, 1);
+        })
+      ),
+
+      // FROG
+      frogBody: lamb(makePixelTex([204, 114, 48], 14)),
+      frogBelly: flat(0xfce7b2),
+      frogFace: lamb(
+        makePixelTex([204, 114, 48], 10, (x) => {
+          x.fillStyle = '#fef08a';
+          x.fillRect(1, 3, 4, 3);
+          x.fillRect(11, 3, 4, 3);
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 4, 2, 2);
+          x.fillRect(12, 4, 2, 2);
+        })
+      ),
     };
   }
 
@@ -1010,6 +1231,123 @@ export class MobManager {
     });
   }
 
+  spawnWindCharge(origin: THREE.Vector3, dir: THREE.Vector3, fromPlayer: boolean, speed = 18) {
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.26, 0.26),
+      new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.85 })
+    );
+    const swirl = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.12, 0.42),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55 })
+    );
+    g.add(core, swirl);
+    g.position.copy(origin);
+    this.scene.add(g);
+    this.projectiles.push({
+      kind: 'wind_charge',
+      mesh: g,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      vx: dir.x * speed,
+      vy: dir.y * speed,
+      vz: dir.z * speed,
+      fromPlayer,
+      damage: fromPlayer ? 2 : 3,
+      life: 2.8,
+    });
+  }
+
+  spawnSnowball(origin: THREE.Vector3, dir: THREE.Vector3, fromPlayer: boolean, speed = 18) {
+    const g = new THREE.Group();
+    const ball = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    g.add(ball);
+    g.position.copy(origin);
+    this.scene.add(g);
+    this.projectiles.push({
+      kind: 'snowball',
+      mesh: g,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      vx: dir.x * speed,
+      vy: dir.y * speed + 1.5,
+      vz: dir.z * speed,
+      fromPlayer,
+      damage: 0,
+      life: 3.0,
+    });
+  }
+
+  spawnWitherSkull(origin: THREE.Vector3, dir: THREE.Vector3, damage = 7) {
+    const g = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.MeshBasicMaterial({ color: 0x1e1b22 }));
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.36), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }));
+    g.add(skull, eye);
+    g.position.copy(origin);
+    this.scene.add(g);
+    this.projectiles.push({
+      kind: 'wither_skull',
+      mesh: g,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      vx: dir.x * 14,
+      vy: dir.y * 14,
+      vz: dir.z * 14,
+      fromPlayer: false,
+      damage,
+      life: 4.0,
+    });
+  }
+
+  spawnShulkerBullet(origin: THREE.Vector3, dir: THREE.Vector3, damage = 4) {
+    const g = new THREE.Group();
+    const bullet = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    g.add(bullet);
+    g.position.copy(origin);
+    this.scene.add(g);
+    this.projectiles.push({
+      kind: 'shulker_bullet',
+      mesh: g,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      vx: dir.x * 8,
+      vy: dir.y * 8,
+      vz: dir.z * 8,
+      fromPlayer: false,
+      damage,
+      life: 4.5,
+    });
+  }
+
+  spawnSonicBoom(origin: THREE.Vector3, dir: THREE.Vector3, damage = 9) {
+    const g = new THREE.Group();
+    const wave = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.55, 0.25),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
+    );
+    g.add(wave);
+    g.position.copy(origin);
+    g.lookAt(origin.clone().add(dir));
+    this.scene.add(g);
+    this.projectiles.push({
+      kind: 'sonic_boom',
+      mesh: g,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      vx: dir.x * 24,
+      vy: dir.y * 24,
+      vz: dir.z * 24,
+      fromPlayer: false,
+      damage,
+      life: 1.6,
+    });
+  }
+
   spawnMob(type: MobType, x: number, y: number, z: number): MobEntity {
     const group = new THREE.Group();
     const legs: THREE.Group[] = [];
@@ -1019,6 +1357,8 @@ export class MobManager {
     let tail: THREE.Group | undefined;
     const woolParts: THREE.Object3D[] = [];
     let collarMesh: THREE.Object3D | undefined;
+    let saddleMesh: THREE.Object3D | undefined;
+    let armorMesh: THREE.Object3D | undefined;
 
     let hp = 10;
     let radius = 0.45;
@@ -1257,6 +1597,11 @@ export class MobManager {
       collar.visible = false;
       collarMesh = collar;
 
+      const wArmor = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.42, 0.72), this.mats.wolfArmorMat);
+      wArmor.position.set(0, 0.57, -0.02);
+      wArmor.visible = false;
+      armorMesh = wArmor;
+
       const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.44), this.mats.wolfFur);
       tail = pivotPart(tailMesh, 0, 0.62, -0.44, 0);
       tail.rotation.x = 0.55;
@@ -1275,7 +1620,7 @@ export class MobManager {
       const earR = earL.clone();
       earR.position.x = 0.14;
       head.add(hBox, snout, nose, earL, earR);
-      group.add(body, ruff, collar, tail, head);
+      group.add(body, ruff, collar, wArmor, tail, head);
     } else if (type === 'fox') {
       hp = 10;
       radius = 0.38;
@@ -1726,6 +2071,10 @@ export class MobManager {
       addQuadrupedLegs(this.mats.horseCoat, 0.22, 0.42, -0.42, 0.68, 0.18, this.mats.foxDark);
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 1.12), this.mats.horseCoat);
       body.position.set(0, 0.98, 0);
+      const hSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.46), this.mats.saddleLeather);
+      hSaddle.position.set(0, 1.24, -0.02);
+      hSaddle.visible = false;
+      saddleMesh = hSaddle;
       const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.3), this.mats.horseCoat);
       neck.position.set(0, 1.32, 0.46);
       neck.rotation.x = 0.25;
@@ -1744,7 +2093,7 @@ export class MobManager {
       const earR = earL.clone();
       earR.position.x = 0.11;
       head.add(hBox, muzzle, earL, earR);
-      group.add(body, neck, tail, head);
+      group.add(body, hSaddle, neck, tail, head);
     } else if (type === 'panda') {
       hp = 20;
       radius = 0.62;
@@ -1826,6 +2175,276 @@ export class MobManager {
       hornR.position.x = 0.1;
       head.add(hBox, beard, hornL, hornR);
       group.add(body, head);
+    } else if (type === 'wither') {
+      hp = 300;
+      radius = 0.85;
+      height = 3.2;
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.75, 0.3), this.mats.witherSkin);
+      spine.position.set(0, 1.3, 0);
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.32, 0.32), this.mats.witherRib);
+      shoulder.position.set(0, 2.05, 0);
+      const rib1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.2, 0.24), this.mats.witherRib);
+      rib1.position.set(0, 1.55, 0);
+      const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.2, 0.24), this.mats.witherRib);
+      rib2.position.set(0, 1.15, 0);
+      head.position.set(0, 2.55, 0);
+      const mainH = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.56, 0.56),
+        this.box6(this.mats.witherSkin, this.mats.witherSkin, this.mats.witherSkin, this.mats.witherBossFace, this.mats.witherSkin)
+      );
+      const leftH = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.4, 0.4),
+        this.box6(this.mats.witherSkin, this.mats.witherSkin, this.mats.witherSkin, this.mats.witherBossFace, this.mats.witherSkin)
+      );
+      leftH.position.set(-0.72, -0.14, 0);
+      const rightH = leftH.clone();
+      rightH.position.x = 0.72;
+      head.add(mainH, leftH, rightH);
+      group.add(spine, shoulder, rib1, rib2, head);
+    } else if (type === 'warden') {
+      hp = 250;
+      radius = 0.78;
+      height = 2.9;
+      for (const px of [-0.28, 0.28]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.95, 0.34), this.mats.wardenBody), px, 0.95, 0, -0.47));
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.25, 0.62),
+        this.box6(this.mats.wardenBody, this.mats.wardenBody, this.mats.wardenBody, this.mats.wardenCore, this.mats.wardenBody)
+      );
+      torso.position.set(0, 1.55, 0);
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.25, 0.34), this.mats.wardenBody), -0.74, 2.08, 0, -0.58);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.25, 0.34), this.mats.wardenBody), 0.74, 2.08, 0, -0.58);
+      arms.push(armL, armR);
+      head.position.set(0, 2.48, 0);
+      const hBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 0.7, 0.62),
+        this.box6(this.mats.wardenBody, this.mats.wardenBody, this.mats.wardenBody, this.mats.wardenFace, this.mats.wardenBody)
+      );
+      const hornL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.14), this.mats.wardenHorn);
+      hornL.position.set(-0.56, 0.2, 0);
+      const hornR = hornL.clone();
+      hornR.position.x = 0.56;
+      head.add(hBox, hornL, hornR);
+      group.add(...legs, torso, armL, armR, head);
+    } else if (type === 'creaking') {
+      hp = 28;
+      radius = 0.42;
+      height = 2.55;
+      for (const px of [-0.16, 0.16]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 0.18), this.mats.creakingWood), px, 1.05, 0, -0.52));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.05, 0.34), this.mats.creakingWood);
+      torso.position.set(0, 1.55, 0);
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), this.mats.creakingWood), -0.38, 1.98, 0, -0.52);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), this.mats.creakingWood), 0.38, 1.98, 0, -0.52);
+      arms.push(armL, armR);
+      head.position.set(0, 2.34, 0);
+      const hBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.54, 0.44),
+        this.box6(this.mats.creakingWood, this.mats.creakingWood, this.mats.creakingWood, this.mats.creakingFace, this.mats.creakingWood)
+      );
+      head.add(hBox);
+      group.add(...legs, torso, armL, armR, head);
+    } else if (type === 'shulker') {
+      hp = 30;
+      radius = 0.52;
+      height = 1.05;
+      const baseShell = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.95), this.mats.shulkerShell);
+      baseShell.position.set(0, 0.21, 0);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.95), this.mats.shulkerShell);
+      lid.position.set(0, 0.88, 0);
+      head.position.set(0, 0.55, 0);
+      const hBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.44, 0.52),
+        this.box6(this.mats.shulkerHead, this.mats.shulkerHead, this.mats.shulkerHead, this.mats.shulkerHead, this.mats.shulkerHead)
+      );
+      head.add(hBox);
+      group.add(baseShell, lid, head);
+    } else if (type === 'breeze') {
+      hp = 30;
+      radius = 0.5;
+      height = 1.75;
+      const rod = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.92, 0.32), this.mats.breezeBody);
+      rod.position.set(0, 0.72, 0);
+      const swirl1 = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.22, 0.88), this.mats.breezeWind);
+      swirl1.position.set(0, 0.38, 0);
+      const swirl2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.7), this.mats.breezeWind);
+      swirl2.position.set(0, 0.86, 0);
+      const sG1 = new THREE.Group();
+      sG1.add(swirl1);
+      const sG2 = new THREE.Group();
+      sG2.add(swirl2);
+      arms.push(sG1, sG2);
+      head.position.set(0, 1.44, 0);
+      const hBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.52, 0.52),
+        this.box6(this.mats.breezeBody, this.mats.breezeBody, this.mats.breezeBody, this.mats.breezeFace, this.mats.breezeBody)
+      );
+      head.add(hBox);
+      group.add(rod, sG1, sG2, head);
+    } else if (type === 'drowned') {
+      hp = 20;
+      radius = 0.44;
+      height = 1.95;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), this.mats.drownedSkin), px, 0.72, 0, -0.36));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.72, 0.28), this.mats.drownedSkin);
+      torso.position.y = 1.08;
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), this.mats.drownedSkin), -0.36, 1.34, 0, -0.3);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), this.mats.drownedSkin), 0.36, 1.34, 0, -0.3);
+      arms.push(armL, armR);
+      head.position.set(0, 1.69, 0);
+      head.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.48, 0.48, 0.48),
+          this.box6(this.mats.drownedSkin, this.mats.drownedSkin, this.mats.drownedSkin, this.mats.drownedFace, this.mats.drownedSkin)
+        )
+      );
+      group.add(...legs, torso, armL, armR, head);
+    } else if (type === 'guardian') {
+      hp = 30;
+      radius = 0.58;
+      height = 1.1;
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 0.84, 0.84),
+        this.box6(this.mats.guardianSkin, this.mats.guardianSkin, this.mats.guardianSkin, this.mats.guardianFace, this.mats.guardianSkin)
+      );
+      body.position.set(0, 0.52, 0);
+      for (const [sx, sy, sz] of [[-0.5, 0.52, 0], [0.5, 0.52, 0], [0, 1.02, 0], [0, 0.04, 0]]) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), this.mats.guardianSpike);
+        sp.position.set(sx, sy, sz);
+        group.add(sp);
+      }
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.56), this.mats.guardianSkin);
+      tail = pivotPart(tailMesh, 0, 0.52, -0.58, 0);
+      group.add(body, tail);
+    } else if (type === 'phantom') {
+      hp = 20;
+      radius = 0.58;
+      height = 0.75;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.88), this.mats.phantomBody);
+      body.position.set(0, 0.3, 0);
+      const wingL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.52), this.mats.phantomBody), -0.25, 0.34, 0.05, 0);
+      const wingR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.52), this.mats.phantomBody), 0.25, 0.34, 0.05, 0);
+      wingL.children[0].position.x = -0.46;
+      wingR.children[0].position.x = 0.46;
+      wings.push(wingL, wingR);
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.52), this.mats.phantomBody);
+      tail = pivotPart(tailMesh, 0, 0.3, -0.62, 0);
+      head.position.set(0, 0.32, 0.54);
+      head.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.26, 0.34),
+          this.box6(this.mats.phantomBody, this.mats.phantomBody, this.mats.phantomBody, this.mats.phantomFace, this.mats.phantomBody)
+        )
+      );
+      group.add(body, wingL, wingR, tail, head);
+    } else if (type === 'pillager') {
+      hp = 24;
+      radius = 0.44;
+      height = 1.95;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), this.mats.pillagerCoat), px, 0.72, 0, -0.36));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.72, 0.28), this.mats.pillagerCoat);
+      torso.position.y = 1.08;
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), this.mats.pillagerCoat), -0.36, 1.34, 0, -0.3);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), this.mats.pillagerCoat), 0.36, 1.34, 0, -0.3);
+      arms.push(armL, armR);
+      head.position.set(0, 1.69, 0);
+      const hBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.56, 0.48),
+        this.box6(this.mats.pillagerSkin, this.mats.pillagerSkin, this.mats.pillagerSkin, this.mats.pillagerFace, this.mats.pillagerSkin)
+      );
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.12), this.mats.pillagerSkin);
+      nose.position.set(0, -0.1, 0.27);
+      head.add(hBox, nose);
+      group.add(...legs, torso, armL, armR, head);
+    } else if (type === 'armadillo') {
+      hp = 12;
+      radius = 0.42;
+      height = 0.65;
+      addQuadrupedLegs(this.mats.armadilloFace, 0.16, 0.22, -0.22, 0.2, 0.12);
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.64), this.mats.armadilloShell);
+      shell.position.set(0, 0.36, 0);
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.34), this.mats.armadilloShell);
+      tail = pivotPart(tailMesh, 0, 0.24, -0.44, 0);
+      head.position.set(0, 0.34, 0.42);
+      head.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.2, 0.28),
+          this.box6(this.mats.armadilloFace, this.mats.armadilloFace, this.mats.armadilloFace, this.mats.armadilloFace, this.mats.armadilloFace)
+        )
+      );
+      group.add(shell, tail, head);
+    } else if (type === 'snow_golem') {
+      hp = 12;
+      radius = 0.45;
+      height = 1.9;
+      const bottomSnow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.64, 0.68), this.mats.snowGolemBody);
+      bottomSnow.position.set(0, 0.32, 0);
+      const midSnow = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 0.54), this.mats.snowGolemBody);
+      midSnow.position.set(0, 0.92, 0);
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.65, 0.1), this.mats.foxDark), -0.34, 1.12, 0, -0.28);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.65, 0.1), this.mats.foxDark), 0.34, 1.12, 0, -0.28);
+      arms.push(armL, armR);
+      head.position.set(0, 1.5, 0);
+      head.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, 0.56, 0.56),
+          this.box6(this.mats.snowGolemFace, this.mats.snowGolemFace, this.mats.snowGolemFace, this.mats.snowGolemFace, this.mats.snowGolemFace)
+        )
+      );
+      group.add(bottomSnow, midSnow, armL, armR, head);
+    } else if (type === 'camel') {
+      hp = 32;
+      radius = 0.72;
+      height = 2.2;
+      addQuadrupedLegs(this.mats.camelCoat, 0.24, 0.48, -0.48, 0.88, 0.22);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.66, 1.24), this.mats.camelCoat);
+      body.position.set(0, 1.22, 0);
+      const hump = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.52), this.mats.camelCoat);
+      hump.position.set(0, 1.66, 0);
+      const cSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.16, 0.58), this.mats.saddleLeather);
+      cSaddle.position.set(0, 1.56, 0);
+      cSaddle.visible = false;
+      saddleMesh = cSaddle;
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.34), this.mats.camelCoat);
+      neck.position.set(0, 1.48, 0.64);
+      neck.rotation.x = 0.22;
+      head.position.set(0, 1.88, 0.84);
+      head.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.4, 0.36, 0.52),
+          this.box6(this.mats.camelCoat, this.mats.camelCoat, this.mats.camelCoat, this.mats.camelFace, this.mats.camelCoat)
+        )
+      );
+      group.add(body, hump, cSaddle, neck, head);
+    } else if (type === 'axolotl') {
+      hp = 14;
+      radius = 0.34;
+      height = 0.45;
+      addQuadrupedLegs(this.mats.axolotlBody, 0.16, 0.18, -0.18, 0.12, 0.08);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.52), this.mats.axolotlBody);
+      body.position.set(0, 0.22, 0);
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.44), this.mats.axolotlBody);
+      tail = pivotPart(tailMesh, 0, 0.22, -0.44, 0);
+      head.position.set(0, 0.26, 0.36);
+      const hBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.24, 0.24),
+        this.box6(this.mats.axolotlBody, this.mats.axolotlBody, this.mats.axolotlBody, this.mats.axolotlFace, this.mats.axolotlBody)
+      );
+      const gillL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.06), this.mats.axolotlGill);
+      gillL.position.set(-0.22, 0.04, 0);
+      const gillR = gillL.clone();
+      gillR.position.x = 0.22;
+      head.add(hBox, gillL, gillR);
+      group.add(body, tail, head);
+    } else if (type === 'frog') {
+      hp = 10;
+      radius = 0.36;
+      height = 0.52;
+      addQuadrupedLegs(this.mats.frogBody, 0.18, 0.16, -0.18, 0.16, 0.12);
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.24, 0.42),
+        this.box6(this.mats.frogBody, this.mats.frogBody, this.mats.frogBelly, this.mats.frogFace, this.mats.frogBody)
+      );
+      body.position.set(0, 0.26, 0);
+      group.add(body);
     }
 
     group.position.set(x, y, z);
@@ -1842,6 +2461,8 @@ export class MobManager {
       tail,
       woolParts: woolParts.length > 0 ? woolParts : undefined,
       collarMesh,
+      saddleMesh,
+      armorMesh,
       hp,
       maxHp: hp,
       x,
@@ -1898,7 +2519,7 @@ export class MobManager {
     return best;
   }
 
-  tryFeedOrBreed(mob: MobEntity, heldId: ItemId): 'tamed' | 'sheared' | 'healed' | 'milked' | 'honey' | null {
+  tryFeedOrBreed(mob: MobEntity, heldId: ItemId): 'tamed' | 'sheared' | 'healed' | 'milked' | 'honey' | 'armored' | 'saddled' | 'scute' | null {
     if (mob.type === 'wolf' && heldId === ItemId.Bone && !mob.tamed) {
       mob.tamed = true;
       mob.aggro = false;
@@ -1906,6 +2527,24 @@ export class MobManager {
       if (mob.collarMesh) mob.collarMesh.visible = true;
       sound.playPickup();
       return 'tamed';
+    }
+    if (mob.type === 'wolf' && mob.tamed && heldId === ItemId.WolfArmor && !mob.armored) {
+      mob.armored = true;
+      if (mob.armorMesh) mob.armorMesh.visible = true;
+      sound.playArmorEquip(ItemId.WolfArmor);
+      return 'armored';
+    }
+    if ((mob.type === 'horse' || mob.type === 'camel') && heldId === ItemId.Saddle && !mob.saddled) {
+      mob.saddled = true;
+      mob.tamed = true;
+      if (mob.saddleMesh) mob.saddleMesh.visible = true;
+      sound.playArmorEquip(ItemId.Saddle);
+      return 'saddled';
+    }
+    if (mob.type === 'armadillo' && (heldId === ItemId.Shears || heldId === ItemId.String)) {
+      this.spawnDrop(ItemId.ArmadilloScute, 1, mob.x, mob.y + 0.4, mob.z);
+      sound.playPickup();
+      return 'scute';
     }
     if (mob.type === 'cat' && heldId === ItemId.RawCod && !mob.tamed) {
       mob.tamed = true;
@@ -1935,9 +2574,12 @@ export class MobManager {
     }
     if (
       ((mob.type === 'pig' || mob.type === 'cow' || mob.type === 'sheep' || mob.type === 'fox' || mob.type === 'goat' || mob.type === 'horse') &&
-        (heldId === ItemId.Wheat || heldId === ItemId.Carrot || heldId === ItemId.SweetBerries || heldId === ItemId.Apple)) ||
+        (heldId === ItemId.Wheat || heldId === ItemId.Carrot || heldId === ItemId.SweetBerries || heldId === ItemId.Apple || heldId === ItemId.GoldenCarrot)) ||
       (mob.type === 'panda' && heldId === ItemId.Bamboo) ||
-      (mob.type === 'rabbit' && heldId === ItemId.Carrot)
+      (mob.type === 'rabbit' && (heldId === ItemId.Carrot || heldId === ItemId.GoldenCarrot)) ||
+      (mob.type === 'camel' && heldId === ItemId.Cactus) ||
+      (mob.type === 'frog' && heldId === ItemId.Slimeball) ||
+      (mob.type === 'axolotl' && heldId === ItemId.RawCod)
     ) {
       mob.hp = Math.min(mob.maxHp, mob.hp + 4);
       sound.playEat();
@@ -1947,12 +2589,15 @@ export class MobManager {
   }
 
   damageMob(mob: MobEntity, dmg: number, fromX: number, fromZ: number): boolean {
+    if (mob.type === 'wolf' && mob.armored) {
+      dmg = Math.max(1, Math.floor(dmg * 0.25));
+    }
     mob.hp -= dmg;
     mob.hurtTimer = 0.28;
     const dx = mob.x - fromX;
     const dz = mob.z - fromZ;
     const d = Math.hypot(dx, dz) || 1;
-    if (mob.type !== 'dragon' && mob.type !== 'iron_golem') {
+    if (mob.type !== 'dragon' && mob.type !== 'iron_golem' && mob.type !== 'warden' && mob.type !== 'shulker' && mob.type !== 'wither') {
       mob.x += (dx / d) * 0.45;
       mob.z += (dz / d) * 0.45;
       mob.vy = Math.max(mob.vy, 3.6);
@@ -1963,7 +2608,9 @@ export class MobManager {
       mob.type === 'piglin' ||
       mob.type === 'bee' ||
       mob.type === 'polar_bear' ||
-      mob.type === 'goat'
+      mob.type === 'goat' ||
+      mob.type === 'warden' ||
+      mob.type === 'creaking'
     ) {
       mob.aggro = true;
     }
@@ -2009,7 +2656,7 @@ export class MobManager {
     } else if (mob.type === 'slime') {
       this.spawnDrop(ItemId.Slimeball, 2, mob.x, mob.y + 0.4, mob.z);
     } else if (mob.type === 'witch') {
-      const drops = [ItemId.PotionHealing, ItemId.RedstoneDust, ItemId.Glowstone, ItemId.Glass];
+      const drops = [ItemId.PotionHealing, ItemId.PotionFireResistance, ItemId.RedstoneDust, ItemId.Glowstone, ItemId.Glass];
       this.spawnDrop(drops[(Math.random() * drops.length) | 0], 1, mob.x, mob.y + 0.5, mob.z);
     } else if (mob.type === 'piglin') {
       this.spawnDrop(Math.random() < 0.35 ? ItemId.GoldIngot : ItemId.GoldNugget, 2, mob.x, mob.y + 0.6, mob.z);
@@ -2021,7 +2668,7 @@ export class MobManager {
     } else if (mob.type === 'wither_skeleton') {
       this.spawnDrop(ItemId.Coal, 1 + ((Math.random() * 2) | 0), mob.x, mob.y + 0.6, mob.z);
       this.spawnDrop(ItemId.Bone, 2, mob.x, mob.y + 0.6, mob.z);
-      if (Math.random() < 0.14) this.spawnDrop(ItemId.NetherStar, 1, mob.x, mob.y + 0.6, mob.z);
+      if (Math.random() < 0.28) this.spawnDrop(ItemId.WitherSkeletonSkull, 1, mob.x, mob.y + 0.6, mob.z);
     } else if (mob.type === 'hoglin') {
       this.spawnDrop(ItemId.RawPorkchop, 2, mob.x, mob.y + 0.5, mob.z);
       this.spawnDrop(ItemId.Leather, 1, mob.x, mob.y + 0.5, mob.z);
@@ -2034,6 +2681,7 @@ export class MobManager {
       this.spawnDrop(ItemId.Leather, 1, mob.x, mob.y + 0.3, mob.z);
     } else if (mob.type === 'horse') {
       this.spawnDrop(ItemId.Leather, 2, mob.x, mob.y + 0.5, mob.z);
+      if (mob.saddled) this.spawnDrop(ItemId.Saddle, 1, mob.x, mob.y + 0.6, mob.z);
     } else if (mob.type === 'panda') {
       this.spawnDrop(ItemId.Bamboo, 2, mob.x, mob.y + 0.5, mob.z);
     } else if (mob.type === 'turtle') {
@@ -2042,6 +2690,44 @@ export class MobManager {
       this.spawnDrop(ItemId.String, 1, mob.x, mob.y + 0.3, mob.z);
     } else if (mob.type === 'goat') {
       this.spawnDrop(ItemId.RawMutton, 1, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'wither') {
+      this.spawnDrop(ItemId.NetherStar, 1, mob.x, mob.y + 0.8, mob.z);
+      this.spawnDrop(ItemId.Diamond, 4, mob.x, mob.y + 0.8, mob.z);
+    } else if (mob.type === 'warden') {
+      this.spawnDrop(ItemId.EchoShard, 2, mob.x, mob.y + 0.8, mob.z);
+      this.spawnDrop(ItemId.Sculk, 3, mob.x, mob.y + 0.8, mob.z);
+      this.spawnDrop(ItemId.Diamond, 2, mob.x, mob.y + 0.8, mob.z);
+    } else if (mob.type === 'creaking') {
+      this.spawnDrop(ItemId.CreakingHeart, 1, mob.x, mob.y + 0.6, mob.z);
+      this.spawnDrop(ItemId.PaleOakLog, 2, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'shulker') {
+      this.spawnDrop(ItemId.ShulkerShell, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'breeze') {
+      this.spawnDrop(ItemId.BreezeRod, 2, mob.x, mob.y + 0.5, mob.z);
+      if (Math.random() < 0.45) this.spawnDrop(ItemId.HeavyCore, 1, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'drowned') {
+      this.spawnDrop(ItemId.RawCopper, 2, mob.x, mob.y + 0.5, mob.z);
+      if (Math.random() < 0.25) this.spawnDrop(ItemId.Trident, 1, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'guardian') {
+      this.spawnDrop(ItemId.Prismarine, 2, mob.x, mob.y + 0.4, mob.z);
+      this.spawnDrop(ItemId.RawCod, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'phantom') {
+      this.spawnDrop(ItemId.Feather, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'pillager') {
+      this.spawnDrop(ItemId.Emerald, 1, mob.x, mob.y + 0.5, mob.z);
+      this.spawnDrop(ItemId.Arrow, 3, mob.x, mob.y + 0.5, mob.z);
+      if (Math.random() < 0.18) this.spawnDrop(ItemId.Crossbow, 1, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'armadillo') {
+      this.spawnDrop(ItemId.ArmadilloScute, 2, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'snow_golem') {
+      this.spawnDrop(ItemId.Snowball, 4, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'camel') {
+      this.spawnDrop(ItemId.Leather, 2, mob.x, mob.y + 0.6, mob.z);
+      if (mob.saddled) this.spawnDrop(ItemId.Saddle, 1, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'axolotl') {
+      this.spawnDrop(ItemId.GlowBerries, 1, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'frog') {
+      this.spawnDrop(ItemId.Slimeball, 2, mob.x, mob.y + 0.3, mob.z);
     } else if (mob.type === 'dragon') {
       this.spawnDrop(ItemId.DragonEgg, 1, mob.x, 26, mob.z);
       this.spawnDrop(ItemId.NetherStar, 1, mob.x, 26, mob.z);
@@ -2063,26 +2749,49 @@ export class MobManager {
     onPearlLand: (x: number, y: number, z: number) => void,
     onMobKilled?: (mob: MobEntity, xp: number) => void,
     onFishCaught?: (id: ItemId) => void,
-    onBlockArrowHit?: (bx: number, by: number, bz: number) => void
+    onBlockArrowHit?: (bx: number, by: number, bz: number) => void,
+    onWindBurst?: (x: number, y: number, z: number, fromPlayer: boolean) => void
   ) {
-
     if (world.dimension === 'end') {
-      if (!this.mobs.some((m) => m.type === 'dragon')) {
-        // Controlled from engine when entering The End
+      if (difficulty !== 'peaceful' && this.mobs.length < 14 && Math.random() < dt * 0.45) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = 10 + Math.random() * 14;
+        const sx = playerPos.x + Math.cos(ang) * r;
+        const sz = playerPos.z + Math.sin(ang) * r;
+        const sy = world.surfaceHeight(Math.floor(sx), Math.floor(sz));
+        if (sy > 8) {
+          const distCenter = Math.hypot(sx, sz);
+          this.spawnMob(distCenter > 42 && Math.random() < 0.45 ? 'shulker' : 'enderman', sx, sy + 0.1, sz);
+        }
       }
     } else {
-      const cap = world.dimension === 'nether' ? 10 : 18;
+      const cap = world.dimension === 'nether' ? 12 : 20;
       if (this.mobs.length < cap && Math.random() < dt * 0.72) {
         const ang = Math.random() * Math.PI * 2;
         const r = 10 + Math.random() * 14;
         const sx = playerPos.x + Math.cos(ang) * r;
         const sz = playerPos.z + Math.sin(ang) * r;
         const sy = world.surfaceHeight(Math.floor(sx), Math.floor(sz));
-        if (sy > SEA || world.dimension === 'nether') {
-          const biome = world.getBiomeAt(Math.floor(sx), Math.floor(sz));
+        const biome = world.getBiomeAt(Math.floor(sx), Math.floor(sz));
+        if (world.dimension === 'overworld' && playerPos.y <= 15 && difficulty !== 'peaceful' && !this.mobs.some((m) => m.type === 'warden')) {
+          const nearSculk = world.get(Math.floor(playerPos.x), Math.floor(playerPos.y - 1), Math.floor(playerPos.z)) === ItemId.Sculk;
+          if (nearSculk && Math.random() < 0.25) {
+            this.spawnMob('warden', playerPos.x + 6, Math.max(2, playerPos.y), playerPos.z + 6);
+          }
+        }
+        if (sy > SEA - 2 || world.dimension === 'nether') {
           if (world.dimension === 'nether') {
             if (difficulty !== 'peaceful') {
-              const pool: MobType[] = ['piglin', 'piglin', 'blaze', 'ghast', 'wither_skeleton', 'wither_skeleton', 'hoglin', 'magma_cube', 'enderman'];
+              const pool: MobType[] =
+                biome === 'Warped Forest'
+                  ? ['enderman', 'enderman', 'enderman', 'piglin']
+                  : biome === 'Crimson Forest'
+                  ? ['hoglin', 'hoglin', 'piglin', 'piglin']
+                  : biome === 'Soul Sand Valley'
+                  ? ['skeleton', 'ghast', 'wither_skeleton', 'enderman']
+                  : biome === 'Basalt Deltas'
+                  ? ['magma_cube', 'magma_cube', 'ghast', 'blaze']
+                  : ['piglin', 'piglin', 'blaze', 'ghast', 'wither_skeleton', 'hoglin', 'magma_cube'];
               this.spawnMob(pool[(Math.random() * pool.length) | 0], sx, sy + 0.2, sz);
             }
           } else if (biome === 'Mushroom Fields') {
@@ -2093,26 +2802,47 @@ export class MobManager {
               const hostilePool: MobType[] =
                 biome === 'Swamp'
                   ? ['slime', 'witch', 'zombie', 'creeper', 'skeleton']
-                  : ['zombie', 'creeper', 'skeleton', 'spider', 'enderman', 'witch'];
-              this.spawnMob(hostilePool[(Math.random() * hostilePool.length) | 0], sx, sy + 0.1, sz);
+                  : biome === 'Pale Garden'
+                  ? ['creaking', 'creaking', 'zombie', 'skeleton', 'spider']
+                  : biome === 'Coastal Shallows'
+                  ? ['drowned', 'drowned', 'guardian', 'zombie', 'skeleton']
+                  : biome === 'Alpine Peaks'
+                  ? ['breeze', 'skeleton', 'phantom', 'pillager']
+                  : ['zombie', 'creeper', 'skeleton', 'spider', 'enderman', 'witch', 'pillager', 'phantom', 'breeze'];
+              const pick = hostilePool[(Math.random() * hostilePool.length) | 0];
+              const spawnY = pick === 'phantom' ? sy + 8 : sy + 0.1;
+              this.spawnMob(pick, sx, spawnY, sz);
             } else {
               const passivePool: MobType[] =
                 biome === 'Plains'
                   ? ['pig', 'sheep', 'chicken', 'cow', 'horse', 'rabbit', 'cat', 'villager', 'bee', 'iron_golem']
+                  : biome === 'Cherry Grove'
+                  ? ['sheep', 'pig', 'bee', 'bee', 'rabbit']
+                  : biome === 'Savanna'
+                  ? ['armadillo', 'armadillo', 'horse', 'sheep', 'cow', 'villager']
+                  : biome === 'Pale Garden'
+                  ? ['pig', 'sheep', 'creaking']
                   : biome === 'Oak Forest' || biome === 'Birch Forest'
                   ? ['pig', 'sheep', 'wolf', 'fox', 'bee', 'chicken', 'rabbit']
                   : biome === 'Jungle'
-                  ? ['panda', 'panda', 'chicken', 'pig', 'cat']
+                  ? ['panda', 'panda', 'chicken', 'pig', 'cat', 'frog']
                   : biome === 'Snowy Taiga' || biome === 'Ice Spikes'
                   ? ['polar_bear', 'wolf', 'fox', 'rabbit', 'sheep']
                   : biome === 'Alpine Peaks'
                   ? ['goat', 'goat', 'sheep', 'wolf']
+                  : biome === 'Swamp'
+                  ? ['frog', 'frog', 'pig', 'slime']
                   : biome === 'Coastal Shallows'
-                  ? ['turtle', 'turtle', 'chicken', 'pig']
+                  ? ['turtle', 'axolotl', 'drowned', 'guardian', 'chicken']
                   : biome === 'Desert' || biome === 'Badlands'
-                  ? ['rabbit', 'rabbit', 'chicken']
+                  ? ['camel', 'armadillo', 'rabbit', 'chicken']
                   : ['pig', 'sheep', 'chicken', 'cow'];
-              this.spawnMob(passivePool[(Math.random() * passivePool.length) | 0], sx, sy + 0.1, sz);
+              const pick = passivePool[(Math.random() * passivePool.length) | 0];
+              if (difficulty === 'peaceful' && (pick === 'creaking' || pick === 'drowned' || pick === 'guardian' || pick === 'slime')) {
+                this.spawnMob('sheep', sx, sy + 0.1, sz);
+              } else {
+                this.spawnMob(pick, sx, sy + 0.1, sz);
+              }
             }
           }
         }
@@ -2143,13 +2873,24 @@ export class MobManager {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life -= dt;
-      const grav = p.kind === 'fireball' ? 0 : p.kind === 'pearl' || p.kind === 'potion' ? 14 : 11;
+      const grav =
+        p.kind === 'fireball' || p.kind === 'wind_charge' || p.kind === 'wither_skull' || p.kind === 'shulker_bullet' || p.kind === 'sonic_boom'
+          ? 0
+          : p.kind === 'pearl' || p.kind === 'potion'
+          ? 14
+          : 11;
       p.vy -= grav * dt;
+      if (p.kind === 'shulker_bullet') {
+        const homing = new THREE.Vector3(playerPos.x - p.x, playerPos.y + 1.0 - p.y, playerPos.z - p.z).normalize();
+        p.vx += (homing.x * 8 - p.vx) * dt * 2.4;
+        p.vy += (homing.y * 8 - p.vy) * dt * 2.4;
+        p.vz += (homing.z * 8 - p.vz) * dt * 2.4;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
       p.mesh.position.set(p.x, p.y, p.z);
-      if (p.kind === 'arrow') p.mesh.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
+      if (p.kind === 'arrow' || p.kind === 'sonic_boom') p.mesh.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
       else p.mesh.rotation.y += dt * 8;
 
       let hit = false;
@@ -2158,27 +2899,34 @@ export class MobManager {
         const catchPool = [ItemId.RawCod, ItemId.RawCod, ItemId.LilyPad, ItemId.Bone, ItemId.Carrot, ItemId.MusicDisc];
         onFishCaught?.(catchPool[(Math.random() * catchPool.length) | 0]);
         hit = true;
-      } else if (world.isSolidForPhysics(bx, by, bz)) {
+      } else if (p.kind !== 'sonic_boom' && world.isSolidForPhysics(bx, by, bz)) {
         hit = true;
         if (p.kind === 'pearl') onPearlLand(p.x, p.y + 1.0, p.z);
-        else if (p.kind === 'fireball') onExplode(p.x, p.y, p.z, 1.8);
+        else if (p.kind === 'fireball' || p.kind === 'wither_skull') onExplode(p.x, p.y, p.z, 1.8);
+        else if (p.kind === 'wind_charge') onWindBurst?.(p.x, p.y, p.z, p.fromPlayer);
         else if (p.kind === 'arrow') {
           sound.playArrowHit(Boolean(p.isTrident));
           if (p.fromPlayer) onBlockArrowHit?.(bx, by, bz);
         }
-      } else if (p.kind === 'arrow' || p.kind === 'fireball' || p.kind === 'potion') {
+      } else {
         if (p.fromPlayer) {
           for (const m of this.mobs) {
             if (Math.hypot(m.x - p.x, m.y + m.height * 0.5 - p.y, m.z - p.z) < m.radius + 0.35) {
-              const killed = this.damageMob(m, p.damage, p.x - p.vx, p.z - p.vz);
-              if (killed) onMobKilled?.(m, m.type === 'dragon' ? 300 : 6);
+              const actualDmg = p.kind === 'snowball' ? (m.type === 'blaze' ? 4 : 0) : p.damage;
+              if (actualDmg > 0 || p.kind === 'snowball' || p.kind === 'wind_charge') {
+                const killed = this.damageMob(m, Math.max(0, actualDmg), p.x - p.vx, p.z - p.vz);
+                if (killed) onMobKilled?.(m, m.type === 'dragon' || m.type === 'wither' || m.type === 'warden' ? 300 : 6);
+              }
               if (p.kind === 'arrow') sound.playArrowHit(Boolean(p.isTrident));
               if (p.kind === 'fireball') onExplode(p.x, p.y, p.z, 1.4);
+              if (p.kind === 'wind_charge') onWindBurst?.(p.x, p.y, p.z, true);
               hit = true;
               break;
             }
           }
-        } else if (Math.hypot(playerPos.x - p.x, playerPos.y + 0.9 - p.y, playerPos.z - p.z) < 0.65) {
+        } else if (Math.hypot(playerPos.x - p.x, playerPos.y + 0.9 - p.y, playerPos.z - p.z) < 0.72) {
+          if (p.kind === 'wind_charge') onWindBurst?.(p.x, p.y, p.z, false);
+          if (p.kind === 'wither_skull') onExplode(p.x, p.y, p.z, 1.6);
           onHitPlayer(p.damage);
           hit = true;
         }
@@ -2211,15 +2959,28 @@ export class MobManager {
         m.type === 'wither_skeleton' ||
         m.type === 'hoglin' ||
         m.type === 'magma_cube' ||
-        m.type === 'dragon';
+        m.type === 'dragon' ||
+        m.type === 'wither' ||
+        m.type === 'warden' ||
+        m.type === 'creaking' ||
+        m.type === 'shulker' ||
+        m.type === 'breeze' ||
+        m.type === 'drowned' ||
+        m.type === 'guardian' ||
+        m.type === 'phantom' ||
+        m.type === 'pillager';
 
-      if (m.hp <= 0 || (dist > 64 && m.type !== 'dragon') || (isHostile && difficulty === 'peaceful' && m.type !== 'dragon')) {
+      if (
+        m.hp <= 0 ||
+        (dist > 64 && m.type !== 'dragon' && m.type !== 'wither' && m.type !== 'warden') ||
+        (isHostile && difficulty === 'peaceful' && m.type !== 'dragon')
+      ) {
         this.scene.remove(m.group);
         this.mobs.splice(i, 1);
         continue;
       }
 
-      if ((m.type === 'zombie' || m.type === 'skeleton') && world.dimension === 'overworld' && dayFactor > 0.78) {
+      if ((m.type === 'zombie' || m.type === 'skeleton' || m.type === 'phantom') && world.dimension === 'overworld' && dayFactor > 0.78) {
         m.hp -= 2.5 * dt;
         m.hurtTimer = 0.15;
       }
@@ -2254,9 +3015,9 @@ export class MobManager {
       let dirZ = 0;
       let speed = 0.7;
 
-      // Iron Golem hunts nearby monsters!
+      // Iron Golem & Snow Golem hunt nearby monsters!
       let monsterTarget: MobEntity | null = null;
-      if (m.type === 'iron_golem') {
+      if (m.type === 'iron_golem' || m.type === 'snow_golem') {
         let bestMD = 14;
         for (const other of this.mobs) {
           if (other.id === m.id || other.hp <= 0) continue;
@@ -2269,7 +3030,13 @@ export class MobManager {
             other.type === 'witch' ||
             other.type === 'wither_skeleton' ||
             other.type === 'hoglin' ||
-            other.type === 'magma_cube'
+            other.type === 'magma_cube' ||
+            other.type === 'drowned' ||
+            other.type === 'pillager' ||
+            other.type === 'breeze' ||
+            other.type === 'creaking' ||
+            other.type === 'phantom' ||
+            other.type === 'wither'
           ) {
             const md = Math.hypot(other.x - m.x, other.z - m.z);
             if (md < bestMD) {
@@ -2293,18 +3060,34 @@ export class MobManager {
           m.type === 'wither_skeleton' ||
           m.type === 'hoglin' ||
           m.type === 'magma_cube' ||
+          m.type === 'wither' ||
+          m.type === 'warden' ||
+          m.type === 'creaking' ||
+          m.type === 'breeze' ||
+          m.type === 'drowned' ||
+          m.type === 'guardian' ||
+          m.type === 'phantom' ||
+          m.type === 'pillager' ||
           (m.type === 'spider' && (isNight || m.aggro)) ||
           ((m.type === 'enderman' || m.type === 'wolf' || m.type === 'bee' || m.type === 'polar_bear' || m.type === 'goat') && m.aggro)) &&
-          dist < 24);
+          dist < 30);
 
-      if (monsterTarget) {
+      if (m.type === 'shulker') {
+        dirX = dx / (dist || 1);
+        dirZ = dz / (dist || 1);
+        speed = 0;
+      } else if (monsterTarget) {
         const mdx = monsterTarget.x - m.x;
         const mdz = monsterTarget.z - m.z;
         const md = Math.hypot(mdx, mdz) || 1;
         dirX = mdx / md;
         dirZ = mdz / md;
-        speed = 1.9;
-        if (md < 1.9 && m.attackCooldown <= 0) {
+        speed = m.type === 'snow_golem' ? 1.2 : 1.9;
+        if (m.type === 'snow_golem' && md < 12 && m.attackCooldown <= 0) {
+          m.attackCooldown = 1.4;
+          const aim = new THREE.Vector3(mdx, monsterTarget.y + 0.8 - (m.y + 1.2), mdz).normalize();
+          this.spawnSnowball(new THREE.Vector3(m.x, m.y + 1.2, m.z), aim, true, 16);
+        } else if (m.type === 'iron_golem' && md < 1.9 && m.attackCooldown <= 0) {
           m.attackCooldown = 1.1;
           const killed = this.damageMob(monsterTarget, 12, m.x, m.z);
           if (killed) onMobKilled?.(monsterTarget, 4);
@@ -2318,13 +3101,15 @@ export class MobManager {
       } else if (chases) {
         dirX = dx / (dist || 1);
         dirZ = dz / (dist || 1);
-        if ((m.type === 'skeleton' || m.type === 'witch' || m.type === 'blaze' || m.type === 'ghast') && dist < 9) {
+        if ((m.type === 'skeleton' || m.type === 'witch' || m.type === 'blaze' || m.type === 'ghast' || m.type === 'pillager' || m.type === 'breeze' || m.type === 'wither') && dist < 9) {
           dirX = -dz / (dist || 1);
           dirZ = dx / (dist || 1);
         }
         speed =
-          m.type === 'spider' || m.type === 'enderman' || m.type === 'bee' || m.type === 'hoglin'
-            ? 2.8
+          m.type === 'spider' || m.type === 'enderman' || m.type === 'bee' || m.type === 'hoglin' || m.type === 'phantom' || m.type === 'breeze'
+            ? 2.9
+            : m.type === 'warden' || m.type === 'creaking'
+            ? 2.7
             : difficulty === 'hard'
             ? 2.4
             : difficulty === 'easy'
@@ -2335,21 +3120,24 @@ export class MobManager {
         dirX = Math.cos(m.wanderAngle);
         dirZ = Math.sin(m.wanderAngle);
         speed =
-          m.type === 'fox' || m.type === 'bee' || m.type === 'rabbit' || m.type === 'horse' || m.type === 'cat'
+          m.type === 'fox' || m.type === 'bee' || m.type === 'rabbit' || m.type === 'horse' || m.type === 'cat' || m.type === 'camel' || m.type === 'axolotl'
             ? 1.35
-            : m.type === 'turtle'
-            ? 0.45
-            : m.type === 'chicken'
+            : m.type === 'turtle' || m.type === 'armadillo'
+            ? 0.5
+            : m.type === 'chicken' || m.type === 'frog'
             ? 0.95
             : 0.65;
       }
 
-      if (m.type === 'blaze' || m.type === 'ghast' || m.type === 'bee') {
+      if (m.type === 'blaze' || m.type === 'ghast' || m.type === 'bee' || m.type === 'wither' || m.type === 'phantom') {
         m.x += dirX * speed * dt;
         m.z += dirZ * speed * dt;
-        const hover = m.type === 'ghast' ? 6 : m.type === 'bee' ? 1.1 + Math.sin(m.walkPhase * 1.5) * 0.25 : 2.5;
+        const hover =
+          m.type === 'ghast' ? 6 : m.type === 'wither' ? 4.2 : m.type === 'phantom' ? (dist < 4 ? 1.8 : 7.5) : m.type === 'bee' ? 1.1 + Math.sin(m.walkPhase * 1.5) * 0.25 : 2.5;
         const targetH = world.groundNear(m.x, m.z, m.y + 2) + hover;
         m.y += (targetH - m.y) * dt * 2.0;
+      } else if (m.type === 'shulker') {
+        // Stationary turret on End blocks
       } else {
         const stepX = m.x + dirX * speed * dt;
         const stepZ = m.z + dirZ * speed * dt;
@@ -2359,7 +3147,7 @@ export class MobManager {
           m.x = stepX;
           m.z = stepZ;
         } else if (!blockedHigh && m.vy === 0) {
-          m.vy = m.type === 'goat' ? 7.6 : 6.8;
+          m.vy = m.type === 'goat' || m.type === 'breeze' ? 7.8 : 6.8;
         } else {
           m.wanderAngle += Math.PI * 0.6;
         }
@@ -2368,9 +3156,11 @@ export class MobManager {
         const gy = world.groundNear(m.x, m.z, m.y + 0.6);
 
         if ((m.type === 'slime' || m.type === 'magma_cube') && m.vy === 0 && Math.random() < dt * 2.2) m.vy = 5.4;
-        if (m.type === 'rabbit' && m.vy === 0 && Math.random() < dt * 2.6) m.vy = 4.6;
+        if ((m.type === 'rabbit' || m.type === 'frog') && m.vy === 0 && Math.random() < dt * 2.4) m.vy = 4.9;
+        if (m.type === 'breeze' && m.vy === 0 && Math.random() < dt * 2.5) m.vy = 7.4;
         if (m.type === 'goat' && m.vy === 0 && Math.random() < dt * 0.85) m.vy = 6.6;
-        if (inWater) m.vy = Math.min(2.4, m.vy + 14 * dt);
+        if (inWater && m.type !== 'guardian' && m.type !== 'axolotl' && m.type !== 'drowned') m.vy = Math.min(2.4, m.vy + 14 * dt);
+        else if (inWater) m.vy = Math.min(1.6, Math.max(-1.0, m.vy + (Math.sin(m.walkPhase) * 2) * dt));
         else m.vy -= 20 * dt;
         m.y += m.vy * dt;
         if (m.y <= gy) {
@@ -2383,7 +3173,7 @@ export class MobManager {
       m.group.position.set(m.x, m.y, m.z);
       m.group.rotation.y = Math.atan2(dirX, dirZ);
 
-      m.walkPhase += dt * speed * 6.5;
+      m.walkPhase += dt * Math.max(0.6, speed) * 6.5;
       m.legs.forEach((leg, idx) => {
         if (m.type === 'spider') leg.rotation.y = Math.sin(m.walkPhase + idx) * 0.35;
         else leg.rotation.x = Math.sin(m.walkPhase + (idx % 2 === 0 ? 0 : Math.PI)) * 0.65;
@@ -2397,8 +3187,8 @@ export class MobManager {
         }
       }
       if (m.wings.length > 0) {
-        if (m.type === 'bee') {
-          const flap = Math.sin(m.walkPhase * 8.0) * 0.65;
+        if (m.type === 'bee' || m.type === 'phantom') {
+          const flap = Math.sin(m.walkPhase * (m.type === 'bee' ? 8.0 : 2.5)) * 0.55;
           m.wings[0].rotation.z = flap;
           m.wings[1].rotation.z = -flap;
         } else {
@@ -2413,7 +3203,10 @@ export class MobManager {
           const rOff = idx % 2 === 0 ? 0.36 : 0.5;
           rod.position.set(Math.cos(a) * rOff, 0.8 + (idx % 2) * 0.25 + Math.sin(a * 2) * 0.1, Math.sin(a) * rOff);
         });
-      } else if (m.arms.length > 0 && (m.type === 'iron_golem' || m.type === 'piglin' || m.type === 'wither_skeleton')) {
+      } else if (m.arms.length > 0 && m.type === 'breeze') {
+        m.arms[0].rotation.y += dt * 4.5;
+        m.arms[1].rotation.y -= dt * 5.8;
+      } else if (m.arms.length > 0 && (m.type === 'iron_golem' || m.type === 'piglin' || m.type === 'wither_skeleton' || m.type === 'warden' || m.type === 'pillager')) {
         m.arms[0].rotation.x = Math.sin(m.walkPhase) * 0.55;
         m.arms[1].rotation.x = -Math.sin(m.walkPhase) * 0.55;
       } else if (m.arms.length > 0 && m.type !== 'enderman') {
@@ -2448,12 +3241,24 @@ export class MobManager {
       }
 
       m.attackCooldown = Math.max(0, m.attackCooldown - dt);
-      if ((m.type === 'skeleton' || m.type === 'witch' || m.type === 'blaze' || m.type === 'ghast') && dist < 16 && dist > 2.0 && m.attackCooldown <= 0) {
-        m.attackCooldown = difficulty === 'hard' ? 1.8 : 2.6;
+      if (
+        (m.type === 'skeleton' || m.type === 'pillager' || m.type === 'witch' || m.type === 'blaze' || m.type === 'ghast' || m.type === 'wither' || m.type === 'shulker' || m.type === 'breeze' || (m.type === 'warden' && dist > 3.2)) &&
+        dist < 20 &&
+        dist > 2.0 &&
+        m.attackCooldown <= 0
+      ) {
+        m.attackCooldown = m.type === 'wither' ? 1.6 : m.type === 'warden' ? 4.2 : difficulty === 'hard' ? 1.8 : 2.6;
         const aimDir = new THREE.Vector3(playerPos.x - m.x, playerPos.y + 1.1 - (m.y + 1.4), playerPos.z - m.z).normalize();
-        if (m.type === 'skeleton') this.spawnArrow(new THREE.Vector3(m.x, m.y + 1.4, m.z), aimDir, 13, false, difficulty === 'hard' ? 4 : 3);
-        else if (m.type === 'witch') this.spawnPotionProjectile(new THREE.Vector3(m.x, m.y + 1.4, m.z), aimDir, difficulty === 'hard' ? 5 : 3);
-        else this.spawnFireball(new THREE.Vector3(m.x, m.y + 1.4, m.z), aimDir, 11, m.type === 'ghast' ? 5 : 4);
+        const shootOrig = new THREE.Vector3(m.x, m.y + (m.type === 'wither' ? 2.4 : m.type === 'warden' ? 1.7 : 1.4), m.z);
+        if (m.type === 'skeleton' || m.type === 'pillager') this.spawnArrow(shootOrig, aimDir, 14, false, difficulty === 'hard' ? 4 : 3);
+        else if (m.type === 'witch') this.spawnPotionProjectile(shootOrig, aimDir, difficulty === 'hard' ? 5 : 3);
+        else if (m.type === 'wither') this.spawnWitherSkull(shootOrig, aimDir, difficulty === 'hard' ? 8 : 6);
+        else if (m.type === 'shulker') this.spawnShulkerBullet(shootOrig, aimDir, 4);
+        else if (m.type === 'breeze') this.spawnWindCharge(shootOrig, aimDir, false, 15);
+        else if (m.type === 'warden') {
+          this.spawnSonicBoom(shootOrig, aimDir, difficulty === 'hard' ? 10 : 7);
+          sound.playWardenSonicBoom();
+        } else this.spawnFireball(shootOrig, aimDir, 11, m.type === 'ghast' ? 5 : 4);
       } else if (
         (m.type === 'zombie' ||
           m.type === 'spider' ||
@@ -2462,14 +3267,19 @@ export class MobManager {
           m.type === 'wither_skeleton' ||
           m.type === 'hoglin' ||
           m.type === 'magma_cube' ||
+          m.type === 'warden' ||
+          m.type === 'creaking' ||
+          m.type === 'drowned' ||
+          m.type === 'guardian' ||
+          m.type === 'phantom' ||
           ((m.type === 'enderman' || m.type === 'wolf' || m.type === 'bee' || m.type === 'polar_bear' || m.type === 'goat') && m.aggro && !m.tamed)) &&
-        dist < 1.35 &&
-        Math.abs(playerPos.y - m.y) < 1.8 &&
+        dist < (m.type === 'warden' ? 2.4 : 1.45) &&
+        Math.abs(playerPos.y - m.y) < 2.2 &&
         m.attackCooldown <= 0
       ) {
         m.attackCooldown = 1.1;
         const baseDmg =
-          m.type === 'hoglin' || m.type === 'wither_skeleton' ? 6 : m.type === 'enderman' || m.type === 'piglin' || m.type === 'polar_bear' ? 5 : 3;
+          m.type === 'warden' ? 11 : m.type === 'hoglin' || m.type === 'wither_skeleton' || m.type === 'creaking' ? 6 : m.type === 'enderman' || m.type === 'piglin' || m.type === 'polar_bear' || m.type === 'guardian' ? 5 : 3;
         const dmg = difficulty === 'hard' ? baseDmg + 2 : difficulty === 'easy' ? Math.max(1, baseDmg - 1) : baseDmg;
         onHitPlayer(dmg);
       }

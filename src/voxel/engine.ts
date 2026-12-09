@@ -64,6 +64,25 @@ const CLOUD_AUTOSAVE_MS = 20000;
 const BOARD_W = 640;
 const BOARD_H = 504;
 
+export interface VillagerTradeDef {
+  costId: ItemId;
+  costCount: number;
+  outId: ItemId;
+  outCount: number;
+}
+
+export const VILLAGER_TRADES: VillagerTradeDef[] = [
+  { costId: ItemId.Wheat, costCount: 12, outId: ItemId.Emerald, outCount: 2 },
+  { costId: ItemId.Coal, costCount: 10, outId: ItemId.Emerald, outCount: 1 },
+  { costId: ItemId.IronIngot, costCount: 4, outId: ItemId.Emerald, outCount: 2 },
+  { costId: ItemId.Emerald, costCount: 2, outId: ItemId.Bread, outCount: 6 },
+  { costId: ItemId.Emerald, costCount: 4, outId: ItemId.GoldenCarrot, outCount: 4 },
+  { costId: ItemId.Emerald, costCount: 6, outId: ItemId.EnderPearl, outCount: 2 },
+  { costId: ItemId.Emerald, costCount: 8, outId: ItemId.Saddle, outCount: 1 },
+  { costId: ItemId.Emerald, costCount: 12, outId: ItemId.DiamondPick, outCount: 1 },
+  { costId: ItemId.Emerald, costCount: 20, outId: ItemId.TotemOfUndying, outCount: 1 },
+];
+
 interface DebrisParticle {
   mesh: THREE.Mesh;
   vx: number;
@@ -116,12 +135,17 @@ export interface FlatHudSnapshot {
   enchantGearSlot: InventorySlot;
   selectedInvIdx: number | null;
   boardOpen: boolean;
-  boardTab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear';
+  boardTab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' | 'trade';
   aimPrompt: string;
   toastText: string;
   pos: { x: number; y: number; z: number };
   dragonHp: number | null;
   dragonDefeated: boolean;
+  bossBar: { name: string; hp: number; maxHp: number; color: 'pink' | 'purple' | 'teal' } | null;
+  activeEffects: { name: string; secs: number }[];
+  spyglassZooming: boolean;
+  ridingLabel: string | null;
+  villagerTrades: VillagerTradeDef[];
   savedWorlds: SavedWorldData[];
   settings: GameSettings;
   worldSettings: WorldMultiplayerSettings;
@@ -218,7 +242,7 @@ export class VoxelVREngine {
   private boardHoverId: string | null = null;
   private boardPokeCooldown = 0;
   private craftBoardOpen = false;
-  private boardTab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' = 'craft';
+  private boardTab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' | 'trade' = 'craft';
   private craftPage = 0;
 
   // Box-Grid & Interactive UI State
@@ -285,8 +309,16 @@ export class VoxelVREngine {
   private dragonDefeated = false;
   private strengthTimer = 0;
   private swiftnessTimer = 0;
+  private fireResTimer = 0;
+  private regenTimer = 0;
+  private regenTickAccum = 0;
+  private nightVisionTimer = 0;
+  private ridingMobId: number | null = null;
+  private vehicleMode: 'boat' | 'minecart' | null = null;
+  private spyglassZooming = false;
   private cropTimer = 0;
   private respawnPos = { x: 8.5, y: 26, z: 8.5 };
+  private lastDeathPos: { x: number; y: number; z: number } | null = null;
   private portalCooldown = 0;
   private hazardTimer = 0;
   private frostTimer = 0;
@@ -1377,6 +1409,13 @@ export class VoxelVREngine {
     this.dragonDefeated = false;
     this.strengthTimer = 0;
     this.swiftnessTimer = 0;
+    this.fireResTimer = 0;
+    this.regenTimer = 0;
+    this.regenTickAccum = 0;
+    this.nightVisionTimer = 0;
+    this.ridingMobId = null;
+    this.vehicleMode = null;
+    this.spyglassZooming = false;
     this.respawnPos = { x: sx, y: 26, z: sz };
     this.worldTime = 110;
     this.pendingSpawnPos = { x: sx, y: null, z: sz };
@@ -1747,13 +1786,14 @@ export class VoxelVREngine {
     this.atlas.lavaTexture.offset.x = (this.elapsed * 0.025) % 1;
     this.atlas.lavaTexture.offset.y = (this.elapsed * 0.018) % 1;
 
+    const nvActive = this.nightVisionTimer > 0;
     if (this.world.dimension === 'nether' && this.screen === 'playing') {
       this.scene.background = this.netherColor;
       (this.scene.fog as THREE.Fog).color.copy(this.netherColor);
-      (this.scene.fog as THREE.Fog).near = 14;
-      (this.scene.fog as THREE.Fog).far = 48;
-      this.solidMat.color.setRGB(0.88, 0.72, 0.72);
-      this.foliageMat.color.setRGB(0.88, 0.72, 0.72);
+      (this.scene.fog as THREE.Fog).near = nvActive ? 22 : 14;
+      (this.scene.fog as THREE.Fog).far = nvActive ? 68 : 48;
+      this.solidMat.color.setRGB(nvActive ? 1.0 : 0.88, nvActive ? 0.92 : 0.72, nvActive ? 0.92 : 0.72);
+      this.foliageMat.color.setRGB(nvActive ? 1.0 : 0.88, nvActive ? 0.92 : 0.72, nvActive ? 0.92 : 0.72);
       this.sunMesh.visible = false;
       this.moonMesh.visible = false;
       this.starsPoints.visible = false;
@@ -1764,10 +1804,10 @@ export class VoxelVREngine {
     if (this.world.dimension === 'end' && this.screen === 'playing') {
       this.scene.background = this.endColor;
       (this.scene.fog as THREE.Fog).color.copy(this.endColor);
-      (this.scene.fog as THREE.Fog).near = 18;
-      (this.scene.fog as THREE.Fog).far = 64;
-      this.solidMat.color.setRGB(0.86, 0.78, 0.94);
-      this.foliageMat.color.setRGB(0.86, 0.78, 0.94);
+      (this.scene.fog as THREE.Fog).near = nvActive ? 26 : 18;
+      (this.scene.fog as THREE.Fog).far = nvActive ? 78 : 64;
+      this.solidMat.color.setRGB(nvActive ? 1.0 : 0.86, nvActive ? 0.94 : 0.78, nvActive ? 1.0 : 0.94);
+      this.foliageMat.color.setRGB(nvActive ? 1.0 : 0.86, nvActive ? 0.94 : 0.78, nvActive ? 1.0 : 0.94);
       this.sunMesh.visible = false;
       this.moonMesh.visible = false;
       this.starsPoints.visible = true;
@@ -1808,8 +1848,8 @@ export class VoxelVREngine {
     if (underwater) {
       this.scene.background = this.underwaterColor;
       (this.scene.fog as THREE.Fog).color.copy(this.underwaterColor);
-      (this.scene.fog as THREE.Fog).near = 3;
-      (this.scene.fog as THREE.Fog).far = 22;
+      (this.scene.fog as THREE.Fog).near = nvActive ? 10 : 3;
+      (this.scene.fog as THREE.Fog).far = nvActive ? 38 : 22;
     } else {
       this.scene.background = this.skyColor;
       (this.scene.fog as THREE.Fog).color.copy(this.skyColor);
@@ -1817,12 +1857,13 @@ export class VoxelVREngine {
       (this.scene.fog as THREE.Fog).far = 70;
     }
 
-    const lum = underwater ? 0.58 : 0.24 + 0.76 * dayFactor;
+    const rawLum = underwater ? 0.58 : 0.24 + 0.76 * dayFactor;
+    const lum = nvActive ? Math.max(rawLum, 0.94) : rawLum;
     this.solidMat.color.setScalar(lum);
     this.foliageMat.color.setScalar(lum);
-    this.waterMat.color.setScalar(0.32 + 0.68 * dayFactor);
+    this.waterMat.color.setScalar(nvActive ? 0.9 : 0.32 + 0.68 * dayFactor);
     this.cloudMat.color.setScalar(0.28 + 0.72 * dayFactor);
-    this.hemiLight.intensity = 0.28 + 0.6 * dayFactor;
+    this.hemiLight.intensity = nvActive ? 0.95 : 0.28 + 0.6 * dayFactor;
     this.sunLight.intensity = isNight ? 0.25 : 0.75 * dayFactor;
 
     this.sunMesh.position.set(p.x + Math.cos(ang) * 85, Math.sin(ang) * 85, p.z - 10);
@@ -2043,8 +2084,7 @@ export class VoxelVREngine {
       return;
     }
 
-    if (this.strengthTimer > 0) this.strengthTimer = Math.max(0, this.strengthTimer - dt);
-    if (this.swiftnessTimer > 0) this.swiftnessTimer = Math.max(0, this.swiftnessTimer - dt);
+    this.tickStatusTimers(dt);
 
     let moveX = 0;
     let moveZ = 0;
@@ -2453,8 +2493,12 @@ export class VoxelVREngine {
     this.camera.rotation.set(this.flatPitch, this.flatYaw, 0);
     this.heldVR.group.visible = true;
 
-    if (this.strengthTimer > 0) this.strengthTimer = Math.max(0, this.strengthTimer - dt);
-    if (this.swiftnessTimer > 0) this.swiftnessTimer = Math.max(0, this.swiftnessTimer - dt);
+    this.tickStatusTimers(dt);
+    const targetFov = this.spyglassZooming ? 24 : 75;
+    if (Math.abs(this.camera.fov - targetFov) > 0.15) {
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 14));
+      this.camera.updateProjectionMatrix();
+    }
 
     if (gpInput.sprintToggleEdge) {
       if (this.mode === 'survival' && this.hunger <= 6) {
@@ -2646,6 +2690,39 @@ export class VoxelVREngine {
       return;
     }
 
+    if (heldId === ItemId.WindCharge && useEdge && this.bowCooldown <= 0) {
+      this.bowCooldown = 0.35;
+      this.mobs.spawnWindCharge(this._origin, this._dir, true, 19);
+      if (this.mode === 'survival' && slot) {
+        slot.count--;
+        if (slot.count <= 0) slot.id = ItemId.Air;
+        this.syncHeldVisual();
+        this.flatHudDirty = true;
+      }
+      sound.playWindBurst();
+      return;
+    }
+
+    if (heldId === ItemId.Snowball && useEdge && this.bowCooldown <= 0) {
+      this.bowCooldown = 0.25;
+      this.mobs.spawnSnowball(this._origin, this._dir, true, 19);
+      if (this.mode === 'survival' && slot) {
+        slot.count--;
+        if (slot.count <= 0) slot.id = ItemId.Air;
+        this.syncHeldVisual();
+        this.flatHudDirty = true;
+      }
+      sound.playSwing();
+      return;
+    }
+
+    const wantZoom = heldId === ItemId.Spyglass && useHeld;
+    if (wantZoom !== this.spyglassZooming) {
+      this.spyglassZooming = wantZoom;
+      if (wantZoom) sound.playSpyglass();
+      this.flatHudDirty = true;
+    }
+
     const aimHit = this.world.raycast(this._origin, this._dir, 4.6);
     const aimedBlockId = aimHit ? this.world.get(aimHit.hit[0], aimHit.hit[1], aimHit.hit[2]) : ItemId.Air;
     const rawPrompt = this.getAimPrompt(aimedBlockId, heldId);
@@ -2680,12 +2757,9 @@ export class VoxelVREngine {
           }
         }
         if (bestMob) {
-          const baseDmg = ITEMS[heldId]?.swordDamage ?? 2;
-          const enchBonus = slot?.enchant ? 3 : 0;
-          const strMul = this.strengthTimer > 0 ? 1.5 : 1.0;
-          const dmg = Math.round((baseDmg + enchBonus) * strMul);
+          const dmg = this.computeMeleeDmg(heldId, slot, true);
           const killed = this.mobs.damageMob(bestMob, dmg, this.rig.position.x, this.rig.position.z);
-          if (killed) this.onMobKilled(bestMob, bestMob.type === 'dragon' ? 300 : 4);
+          if (killed) this.onMobKilled(bestMob, bestMob.type === 'dragon' || bestMob.type === 'wither' || bestMob.type === 'warden' ? 300 : 4);
           if (this.mode === 'survival' && this.difficulty !== 'peaceful') {
             this.hunger = Math.max(0, this.hunger - 0.08);
           }
@@ -2774,6 +2848,27 @@ export class VoxelVREngine {
       this.hunger = this.maxHunger;
     }
 
+    let mountedMob: MobEntity | undefined;
+    if (this.ridingMobId !== null) {
+      mountedMob = this.mobs.mobs.find((m) => m.id === this.ridingMobId && m.hp > 0);
+      if (!mountedMob || descendPressed) {
+        this.ridingMobId = null;
+        mountedMob = undefined;
+        if (descendPressed) {
+          this.toastText = 'Dismounted Mount';
+          this.toastTimer = 1.4;
+        }
+      }
+    }
+    if (this.vehicleMode && descendPressed) {
+      this.addItem(this.vehicleMode === 'boat' ? ItemId.OakBoat : ItemId.Minecart, 1);
+      this.vehicleMode = null;
+      this.toastText = 'Exited Vehicle';
+      this.toastTimer = 1.4;
+    }
+
+    const onRail =
+      feetBlock === ItemId.Rail || this.world.get(Math.floor(p.x), Math.floor(p.y - 0.2), Math.floor(p.z)) === ItemId.Rail;
     const sprintMul = this.isSprinting && !this.isFlying ? 1.38 * this.armRunSprintFactor : 1.0;
     if (this.isSprinting && this.mode === 'survival' && this.difficulty !== 'peaceful' && !this.testingMode) {
       this.hunger = Math.max(0, this.hunger - 0.14 * dt);
@@ -2781,7 +2876,8 @@ export class VoxelVREngine {
 
     const swiftMul = this.swiftnessTimer > 0 ? 1.35 : 1.0;
     const superMul = this.superHasteMode ? 3.0 : 1.0;
-    const speed = (this.isFlying ? 6.8 : inPowderSnow ? 1.8 : underwater ? 2.6 : onSoulSand ? 2.4 : 4.2) * swiftMul * sprintMul * superMul;
+    const mountMul = mountedMob ? 1.85 : this.vehicleMode === 'boat' && this.world.isWater(Math.floor(p.x), Math.floor(p.y + 0.1), Math.floor(p.z)) ? 2.35 : this.vehicleMode === 'minecart' && onRail ? 2.75 : 1.0;
+    const speed = (this.isFlying ? 6.8 : inPowderSnow ? 1.8 : underwater && this.vehicleMode !== 'boat' ? 2.6 : onSoulSand ? 2.4 : 4.2) * swiftMul * sprintMul * superMul * mountMul;
     const vx = moveX * speed;
     const vz = moveZ * speed;
     if (!this.isPlayerBlocked(p.x + vx * dt, p.y, p.z)) p.x += vx * dt;
@@ -2811,6 +2907,9 @@ export class VoxelVREngine {
     if (this.isFlying) {
       this.vy = jumpPressed ? 4.8 : descendPressed ? -4.8 : 0;
       this.maxFallSpeed = 0;
+    } else if (this.vehicleMode === 'boat' && (feetInWater || this.world.isWater(Math.floor(p.x), Math.floor(p.y - 0.1), Math.floor(p.z)))) {
+      this.vy = jumpPressed ? 4.2 : 0.4;
+      this.maxFallSpeed = 0;
     } else if (onLadder) {
       this.vy = jumpPressed || Math.hypot(vx, vz) > 0.35 ? 4.0 : descendPressed ? -3.5 : 0;
       this.maxFallSpeed = 0;
@@ -2819,7 +2918,7 @@ export class VoxelVREngine {
       this.maxFallSpeed = 0;
     } else {
       if (jumpPressed && this.onGround) {
-        this.vy = this.superHasteMode ? 18.0 : 7.4;
+        this.vy = this.superHasteMode ? 18.0 : mountedMob ? 9.6 : 7.4;
         this.onGround = false;
         sound.playJump();
         if (this.mode === 'survival' && this.difficulty !== 'peaceful' && !this.testingMode) {
@@ -2847,7 +2946,7 @@ export class VoxelVREngine {
       }
       if (hitFloor) {
         nextY = Math.floor(nextY) + 1;
-        if (this.mode === 'survival' && this.maxFallSpeed < -14 && !feetInWater && !this.isFlying) {
+        if (this.mode === 'survival' && this.maxFallSpeed < -14 && !feetInWater && !this.isFlying && !mountedMob) {
           const dmg = Math.floor((-this.maxFallSpeed - 13) * 0.9);
           if (dmg > 0) {
             sound.playFall(dmg);
@@ -2868,6 +2967,13 @@ export class VoxelVREngine {
       }
     }
     p.y = nextY;
+    if (mountedMob) {
+      mountedMob.x = p.x;
+      mountedMob.y = Math.max(0, nextY - 0.15);
+      mountedMob.z = p.z;
+      mountedMob.vy = 0;
+      mountedMob.group.position.set(mountedMob.x, mountedMob.y, mountedMob.z);
+    }
     if (p.y < -12) this.respawnInVR();
 
     // Portal Warp Checks & Lava/Cactus/Campfire/PowderSnow Hazards
@@ -2881,6 +2987,25 @@ export class VoxelVREngine {
     if ((bodyBlock === ItemId.EndPortal || feetBlock === ItemId.EndPortal) && this.portalCooldown <= 0) {
       this.portalCooldown = 3.5;
       this.toggleEndDimension();
+      return;
+    }
+    if (
+      this.world.dimension === 'end' &&
+      (bodyBlock === ItemId.EndGateway || feetBlock === ItemId.EndGateway) &&
+      this.portalCooldown <= 0
+    ) {
+      this.portalCooldown = 3.0;
+      const toOuter = Math.hypot(p.x, p.z) < 75;
+      const tx = toOuter ? 148.5 : 8.5;
+      const tz = toOuter ? 148.5 : 8.5;
+      this.world.warmSpawn(tx, tz, 4);
+      const sy = Math.max(22, this.world.surfaceHeight(Math.floor(tx), Math.floor(tz)));
+      p.set(tx, sy + 0.5, tz);
+      this.vy = 0;
+      sound.playTeleport();
+      this.toastText = toOuter ? 'Teleported to Outer End Islands!' : 'Returned to Main End Island';
+      this.toastTimer = 2.6;
+      this.wristHudDirty = true;
       return;
     }
     const underFootBlock = this.world.get(Math.floor(p.x), Math.floor(p.y - 0.12), Math.floor(p.z));
@@ -2970,6 +3095,9 @@ export class VoxelVREngine {
     const heldId = this.hotbar[this.selectedSlot]?.id || ItemId.Air;
     const isLightItem =
       heldId === ItemId.Torch ||
+      heldId === ItemId.SoulTorch ||
+      heldId === ItemId.EndRod ||
+      heldId === ItemId.CopperBulbOn ||
       heldId === ItemId.LavaBucket ||
       heldId === ItemId.Lantern ||
       heldId === ItemId.SoulLantern ||
@@ -3067,7 +3195,8 @@ export class VoxelVREngine {
           this.wristHudDirty = true;
           this.flatHudDirty = true;
         }
-      }
+      },
+      (wx, wy, wz, fromPlayer) => this.handleWindBurst(wx, wy, wz, fromPlayer)
     );
 
     for (let i = this.debris.length - 1; i >= 0; i--) {
@@ -3228,7 +3357,17 @@ export class VoxelVREngine {
 
   private onMobKilled(mob: MobEntity, xpGain: number) {
     this.xp += xpGain;
-    if (mob.type === 'dragon') {
+    if (mob.type === 'wither') {
+      sound.playDragonRoar();
+      this.toastText = 'WITHER DEFEATED! Nether Star Dropped!';
+      this.toastTimer = 4.2;
+      this.saveCurrentWorld(true);
+    } else if (mob.type === 'warden') {
+      sound.playWardenSonicBoom();
+      this.toastText = 'WARDEN DEFEATED! Echo Shards & Diamond Dropped!';
+      this.toastTimer = 4.2;
+      this.saveCurrentWorld(true);
+    } else if (mob.type === 'dragon') {
       this.dragonDefeated = true;
       sound.playDragonRoar();
       this.toastText = 'ENDER DRAGON DEFEATED! Return Portal Opened';
@@ -3790,6 +3929,34 @@ export class VoxelVREngine {
       return;
     }
 
+    if (heldId === ItemId.WindCharge && triggerEdge && this.bowCooldown <= 0) {
+      this.bowCooldown = 0.35;
+      this.mobs.spawnWindCharge(this._origin, this._dir, true, 19);
+      if (this.mode === 'survival' && slot) {
+        slot.count--;
+        if (slot.count <= 0) slot.id = ItemId.Air;
+        this.syncHeldVisual();
+        this.wristHudDirty = true;
+      }
+      sound.playWindBurst();
+      this.buzz(R, 0.7, 45);
+      return;
+    }
+
+    if (heldId === ItemId.Snowball && triggerEdge && this.bowCooldown <= 0) {
+      this.bowCooldown = 0.25;
+      this.mobs.spawnSnowball(this._origin, this._dir, true, 19);
+      if (this.mode === 'survival' && slot) {
+        slot.count--;
+        if (slot.count <= 0) slot.id = ItemId.Air;
+        this.syncHeldVisual();
+        this.wristHudDirty = true;
+      }
+      sound.playSwing();
+      this.buzz(R, 0.3, 25);
+      return;
+    }
+
     const aimHit = this.world.raycast(this._origin, this._dir, 3.2);
     const aimedBlockId = aimHit ? this.world.get(aimHit.hit[0], aimHit.hit[1], aimHit.hit[2]) : ItemId.Air;
 
@@ -3816,6 +3983,8 @@ export class VoxelVREngine {
       heldId === ItemId.Crossbow ||
       heldId === ItemId.Trident ||
       heldId === ItemId.FireCharge ||
+      heldId === ItemId.WindCharge ||
+      heldId === ItemId.Snowball ||
       heldId === ItemId.FishingRod;
 
     this.vrLaser.visible = Boolean(isInteractiveAim || this.craftBoardOpen);
@@ -3894,12 +4063,9 @@ export class VoxelVREngine {
             const mobHitReach = m.radius + (h.isTool ? 0.35 : 0.22);
             const distMob = Math.hypot(m.x - pt.x, m.y + m.height * 0.5 - pt.y, m.z - pt.z);
             if (distMob < mobHitReach) {
-              const baseDmg = h.isRight ? ITEMS[heldId]?.swordDamage ?? 2 : 2;
-              const enchBonus = h.isRight && slot?.enchant ? 3 : 0;
-              const strMul = this.strengthTimer > 0 ? 1.5 : 1.0;
-              const dmg = Math.round((baseDmg + enchBonus) * strMul);
+              const dmg = this.computeMeleeDmg(h.isRight ? heldId : ItemId.Air, h.isRight ? slot : undefined, h.isRight);
               const killed = this.mobs.damageMob(m, dmg, this.rig.position.x, this.rig.position.z);
-              if (killed) this.onMobKilled(m, m.type === 'dragon' ? 300 : 4);
+              if (killed) this.onMobKilled(m, m.type === 'dragon' || m.type === 'wither' || m.type === 'warden' ? 300 : 4);
               if (this.mode === 'survival' && this.difficulty !== 'peaceful') {
                 this.hunger = Math.max(0, this.hunger - 0.08);
               }
@@ -3955,6 +4121,8 @@ export class VoxelVREngine {
       id === ItemId.Bed ||
       id === ItemId.OakDoorClosed ||
       id === ItemId.OakDoorOpen ||
+      id === ItemId.CopperDoorClosed ||
+      id === ItemId.CopperDoorOpen ||
       id === ItemId.OakTrapdoorClosed ||
       id === ItemId.OakTrapdoorOpen ||
       id === ItemId.IronDoorClosed ||
@@ -3967,6 +4135,10 @@ export class VoxelVREngine {
       id === ItemId.NoteBlock ||
       id === ItemId.LeverOff ||
       id === ItemId.LeverOn ||
+      id === ItemId.CopperBulbOff ||
+      id === ItemId.CopperBulbOn ||
+      id === ItemId.RepeaterOff ||
+      id === ItemId.RepeaterOn ||
       id === ItemId.Jukebox ||
       id === ItemId.SweetBerryBush
     );
@@ -3989,7 +4161,7 @@ export class VoxelVREngine {
     if (targetId === ItemId.RespawnAnchor) return 'Respawn Anchor [Trigger/Grip]';
     if (targetId === ItemId.Beacon) return 'Beacon [Trigger/Grip]';
     if (targetId === ItemId.Bed) return 'Bed [Trigger/Grip to Sleep]';
-    if (targetId === ItemId.OakDoorClosed || targetId === ItemId.OakDoorOpen || targetId === ItemId.IronDoorClosed || targetId === ItemId.IronDoorOpen) return 'Door [Trigger/Grip]';
+    if (targetId === ItemId.OakDoorClosed || targetId === ItemId.OakDoorOpen || targetId === ItemId.IronDoorClosed || targetId === ItemId.IronDoorOpen || targetId === ItemId.CopperDoorClosed || targetId === ItemId.CopperDoorOpen) return 'Door [Trigger/Grip]';
     if (targetId === ItemId.OakTrapdoorClosed || targetId === ItemId.OakTrapdoorOpen || targetId === ItemId.IronTrapdoorClosed || targetId === ItemId.IronTrapdoorOpen) return 'Trapdoor [Trigger/Grip]';
     if (targetId === ItemId.FenceGateClosed || targetId === ItemId.FenceGateOpen) return 'Fence Gate [Trigger/Grip]';
     if (targetId === ItemId.Bell) return 'Village Bell [Trigger/Grip]';
@@ -3997,6 +4169,8 @@ export class VoxelVREngine {
     if (targetId === ItemId.Jukebox) return 'Jukebox [Trigger/Grip]';
     if (targetId === ItemId.SweetBerryBush) return 'Sweet Berries [Trigger/Grip to Pick]';
     if (targetId === ItemId.LeverOff || targetId === ItemId.LeverOn) return 'Lever [Trigger/Grip]';
+    if (targetId === ItemId.CopperBulbOff || targetId === ItemId.CopperBulbOn) return 'Copper Bulb [Trigger/Grip]';
+    if (targetId === ItemId.RepeaterOff || targetId === ItemId.RepeaterOn) return 'Repeater [Trigger/Grip]';
     if (targetId === ItemId.EndPortalFrame && heldId === ItemId.EyeOfEnder) return 'End Frame [Grip Eye of Ender]';
     if (targetId === ItemId.Farmland && heldId === ItemId.WheatSeeds) return 'Farmland [Grip to Plant]';
     return '';
@@ -4095,7 +4269,8 @@ export class VoxelVREngine {
       sound.playBeaconActivate();
       this.swiftnessTimer = Math.max(this.swiftnessTimer, 60);
       this.strengthTimer = Math.max(this.strengthTimer, 60);
-      this.toastText = 'Beacon Active: Speed & Strength!';
+      this.regenTimer = Math.max(this.regenTimer, 30);
+      this.toastText = 'Beacon Active: Speed, Strength & Regen!';
       this.toastTimer = 2.6;
       this.wristHudDirty = true;
       this.buzz(controller, 0.7, 60);
@@ -4122,9 +4297,10 @@ export class VoxelVREngine {
       this.wristHudDirty = true;
       return true;
     }
-    if (targetId === ItemId.OakDoorClosed || targetId === ItemId.OakDoorOpen) {
-      const opening = targetId === ItemId.OakDoorClosed;
-      this.world.set(hx, hy, hz, opening ? ItemId.OakDoorOpen : ItemId.OakDoorClosed);
+    if (targetId === ItemId.OakDoorClosed || targetId === ItemId.OakDoorOpen || targetId === ItemId.CopperDoorClosed || targetId === ItemId.CopperDoorOpen) {
+      const isCopper = targetId === ItemId.CopperDoorClosed || targetId === ItemId.CopperDoorOpen;
+      const opening = targetId === ItemId.OakDoorClosed || targetId === ItemId.CopperDoorClosed;
+      this.world.set(hx, hy, hz, isCopper ? (opening ? ItemId.CopperDoorOpen : ItemId.CopperDoorClosed) : opening ? ItemId.OakDoorOpen : ItemId.OakDoorClosed);
       sound.playDoor('door', opening);
       this.buzz(controller, 0.4, 30);
       return true;
@@ -4183,6 +4359,18 @@ export class VoxelVREngine {
       this.buzz(controller, 0.5, 40);
       return true;
     }
+    if (targetId === ItemId.CopperBulbOff || targetId === ItemId.CopperBulbOn) {
+      this.world.set(hx, hy, hz, targetId === ItemId.CopperBulbOff ? ItemId.CopperBulbOn : ItemId.CopperBulbOff);
+      sound.playClick();
+      return true;
+    }
+    if (targetId === ItemId.RepeaterOff || targetId === ItemId.RepeaterOn) {
+      const powered = targetId === ItemId.RepeaterOff;
+      this.world.set(hx, hy, hz, powered ? ItemId.RepeaterOn : ItemId.RepeaterOff);
+      this.toggleRedstoneArea(hx, hy, hz, powered);
+      sound.playClick();
+      return true;
+    }
     if (targetId === ItemId.Jukebox) {
       const discMap: Record<number, string> = {
         [ItemId.MusicDisc]: '13',
@@ -4208,7 +4396,19 @@ export class VoxelVREngine {
           const b = this.world.get(x, y, z);
           if (powered && b === ItemId.RedstoneLampOff) this.world.set(x, y, z, ItemId.RedstoneLampOn);
           else if (!powered && b === ItemId.RedstoneLampOn) this.world.set(x, y, z, ItemId.RedstoneLampOff);
-          else if (powered && b === ItemId.TNT) {
+          else if (powered && b === ItemId.CopperBulbOff) this.world.set(x, y, z, ItemId.CopperBulbOn);
+          else if (powered && b === ItemId.CopperBulbOn) this.world.set(x, y, z, ItemId.CopperBulbOff);
+          else if (powered && b === ItemId.IronDoorClosed) this.world.set(x, y, z, ItemId.IronDoorOpen);
+          else if (!powered && b === ItemId.IronDoorOpen) this.world.set(x, y, z, ItemId.IronDoorClosed);
+          else if (powered && b === ItemId.CopperDoorClosed) this.world.set(x, y, z, ItemId.CopperDoorOpen);
+          else if (!powered && b === ItemId.CopperDoorOpen) this.world.set(x, y, z, ItemId.CopperDoorClosed);
+          else if (powered && b === ItemId.Piston) {
+            const pBlock = this.world.get(x, y + 1, z);
+            if (pBlock && ITEMS[pBlock]?.hardness >= 0 && !this.world.get(x, y + 2, z)) {
+              this.world.set(x, y + 2, z, pBlock);
+              this.world.set(x, y + 1, z, ItemId.Air);
+            }
+          } else if (powered && b === ItemId.TNT) {
             this.world.set(x, y, z, ItemId.Air);
             this.mobs.spawnPrimedTNT(x, y, z);
             sound.playFuse();
@@ -4228,6 +4428,9 @@ export class VoxelVREngine {
       heldId === ItemId.PotionHealing ||
       heldId === ItemId.PotionStrength ||
       heldId === ItemId.PotionSwiftness ||
+      heldId === ItemId.PotionFireResistance ||
+      heldId === ItemId.PotionRegeneration ||
+      heldId === ItemId.PotionNightVision ||
       heldId === ItemId.MilkBucket ||
       heldId === ItemId.HoneyBottle
     ) {
@@ -4240,13 +4443,27 @@ export class VoxelVREngine {
       } else if (heldId === ItemId.PotionSwiftness) {
         this.swiftnessTimer = 90;
         this.toastText = 'Swiftness Active (+35% Speed)';
+      } else if (heldId === ItemId.PotionFireResistance) {
+        this.fireResTimer = 120;
+        this.toastText = 'Fire Resistance Active (2:00)';
+      } else if (heldId === ItemId.PotionRegeneration) {
+        this.regenTimer = 45;
+        this.toastText = 'Regeneration Active (0:45)';
+      } else if (heldId === ItemId.PotionNightVision) {
+        this.nightVisionTimer = 120;
+        this.toastText = 'Night Vision Active (2:00)';
       } else if (heldId === ItemId.HoneyBottle) {
         this.hunger = Math.min(this.maxHunger, this.hunger + 6);
         this.hp = Math.min(this.maxHp, this.hp + 4);
         this.toastText = 'Drank Honey Bottle';
       } else {
         this.hp = Math.min(this.maxHp, this.hp + 4);
-        this.toastText = 'Drank Milk Bucket';
+        this.strengthTimer = 0;
+        this.swiftnessTimer = 0;
+        this.fireResTimer = 0;
+        this.regenTimer = 0;
+        this.nightVisionTimer = 0;
+        this.toastText = 'Drank Milk Bucket (Cleared Effects)';
       }
       if (this.mode === 'survival') {
         const sl = this.hotbar[this.selectedSlot];
@@ -4325,16 +4542,67 @@ export class VoxelVREngine {
 
     if (heldId === ItemId.Spyglass) {
       sound.playSpyglass();
-      this.toastText = 'Spyglass: Scanning Horizon';
-      this.toastTimer = 1.6;
+      this.spyglassZooming = !this.spyglassZooming;
+      this.toastText = this.spyglassZooming ? 'Spyglass Zoomed In' : 'Spyglass Normal View';
+      this.toastTimer = 1.4;
       this.wristHudDirty = true;
       return;
     }
 
-    // Mob interactions (Shear, Tame Wolf/Cat, Milk Cow/Goat, Bee Honeycomb, Feed Animals)
+    if (heldId === ItemId.OakBoat || heldId === ItemId.Minecart) {
+      this.vehicleMode = heldId === ItemId.OakBoat ? 'boat' : 'minecart';
+      if (this.mode === 'survival' && this.hotbar[this.selectedSlot]) {
+        this.hotbar[this.selectedSlot].count--;
+        if (this.hotbar[this.selectedSlot].count <= 0) this.hotbar[this.selectedSlot].id = ItemId.Air;
+        this.syncHeldVisual();
+      }
+      sound.playPlace('wood');
+      this.toastText = `Mounted ${heldId === ItemId.OakBoat ? 'Oak Boat' : 'Minecart'} · Crouch/Shift to Exit`;
+      this.toastTimer = 2.4;
+      this.wristHudDirty = true;
+      return;
+    }
+
+    if (heldId === ItemId.RecoveryCompass || heldId === ItemId.Compass) {
+      if (heldId === ItemId.RecoveryCompass) {
+        this.toastText = this.lastDeathPos
+          ? `Last Death: ${this.lastDeathPos.x}, ${this.lastDeathPos.y}, ${this.lastDeathPos.z}`
+          : 'No Death Location Recorded Yet';
+      } else {
+        this.toastText = `Spawn Point: ${Math.floor(this.respawnPos.x)}, ${Math.floor(this.respawnPos.y)}, ${Math.floor(this.respawnPos.z)}`;
+      }
+      sound.playClick();
+      this.toastTimer = 2.6;
+      this.wristHudDirty = true;
+      return;
+    }
+
+    // Mob interactions (Villager Trade, Name Tag, Mount Horse/Camel, Shear, Tame, Wolf Armor, Armadillo Scute, Feed)
     for (const m of this.mobs.mobs) {
       const d = Math.hypot(m.x - this._origin.x, m.y + m.height * 0.5 - this._origin.y, m.z - this._origin.z);
-      if (d > 2.8) continue;
+      if (d > 2.9) continue;
+      if (m.type === 'villager') {
+        this.openCraftBoard('trade', 2);
+        sound.playMobCall('villager');
+        this.toastText = 'Villager Trading Opened!';
+        this.toastTimer = 2.0;
+        this.wristHudDirty = true;
+        return;
+      }
+      if (heldId === ItemId.NameTag) {
+        m.tamed = true;
+        m.aggro = false;
+        if (this.mode === 'survival' && this.hotbar[this.selectedSlot]) {
+          this.hotbar[this.selectedSlot].count--;
+          if (this.hotbar[this.selectedSlot].count <= 0) this.hotbar[this.selectedSlot].id = ItemId.Air;
+          this.syncHeldVisual();
+        }
+        sound.playCraft();
+        this.toastText = `Named ${m.type.replace(/_/g, ' ')}!`;
+        this.toastTimer = 2.0;
+        this.wristHudDirty = true;
+        return;
+      }
       const res = this.mobs.tryFeedOrBreed(m, heldId);
       if (res) {
         if (res === 'milked') {
@@ -4349,6 +4617,22 @@ export class VoxelVREngine {
             this.syncHeldVisual();
           }
           this.toastText = `${m.type === 'cat' ? 'Cat' : 'Wolf'} Tamed!`;
+        } else if (res === 'armored') {
+          if (this.mode === 'survival') {
+            this.hotbar[this.selectedSlot].count--;
+            if (this.hotbar[this.selectedSlot].count <= 0) this.hotbar[this.selectedSlot].id = ItemId.Air;
+            this.syncHeldVisual();
+          }
+          this.toastText = 'Equipped Wolf Armor!';
+        } else if (res === 'saddled') {
+          if (this.mode === 'survival') {
+            this.hotbar[this.selectedSlot].count--;
+            if (this.hotbar[this.selectedSlot].count <= 0) this.hotbar[this.selectedSlot].id = ItemId.Air;
+            this.syncHeldVisual();
+          }
+          this.toastText = `Saddled ${m.type}! Click again to Ride!`;
+        } else if (res === 'scute') {
+          this.toastText = 'Armadillo dropped Scute!';
         } else if (res === 'sheared') {
           this.buzz(controller, 0.5, 45);
           this.toastText = 'Sheared Wool!';
@@ -4361,6 +4645,17 @@ export class VoxelVREngine {
           this.toastText = res === 'honey' ? 'Bee shared Honeycomb!' : `Fed ${m.type}!`;
         }
         this.toastTimer = 2.0;
+        this.wristHudDirty = true;
+        return;
+      }
+      if (m.type === 'horse' || m.type === 'camel') {
+        if (m.saddled || this.mode === 'creative') {
+          this.ridingMobId = m.id;
+          this.toastText = `Riding ${m.type === 'camel' ? 'Camel' : 'Horse'} · Crouch/Shift to Dismount`;
+        } else {
+          this.toastText = 'Use a Saddle to ride Horse/Camel!';
+        }
+        this.toastTimer = 2.2;
         this.wristHudDirty = true;
         return;
       }
@@ -4716,13 +5011,15 @@ export class VoxelVREngine {
             (blockId === ItemId.Leaves ||
               blockId === ItemId.BirchLeaves ||
               blockId === ItemId.JungleLeaves ||
-              blockId === ItemId.AcaciaLeaves) &&
+              blockId === ItemId.AcaciaLeaves ||
+              blockId === ItemId.CherryLeaves ||
+              blockId === ItemId.PaleOakLeaves) &&
             heldId !== ItemId.Shears &&
             Math.random() > 0.22
           ) {
             return;
           }
-          if (heldId === ItemId.Shears && (blockId === ItemId.Leaves || blockId === ItemId.BirchLeaves || blockId === ItemId.PineLeaves)) {
+          if (heldId === ItemId.Shears && (blockId === ItemId.Leaves || blockId === ItemId.BirchLeaves || blockId === ItemId.PineLeaves || blockId === ItemId.CherryLeaves || blockId === ItemId.PaleOakLeaves)) {
             dropId = blockId;
           }
           this.mobs.spawnDrop(dropId, def.dropCount ?? 1, bx + 0.5, by + 0.5, bz + 0.5);
@@ -4751,7 +5048,8 @@ export class VoxelVREngine {
     const slot = this.hotbar[this.selectedSlot];
     if (!slot || !slot.id || slot.count <= 0) return false;
     const def = ITEMS[slot.id];
-    if (def?.food && (this.hp < this.maxHp || this.hunger < this.maxHunger)) {
+    const isChorus = slot.id === ItemId.ChorusFruit;
+    if (def?.food && (isChorus || this.hp < this.maxHp || this.hunger < this.maxHunger)) {
       const ateId = slot.id;
       this.hunger = Math.min(this.maxHunger, this.hunger + def.food);
       this.hp = Math.min(this.maxHp, this.hp + Math.ceil(def.food * 0.6));
@@ -4759,7 +5057,18 @@ export class VoxelVREngine {
         slot.count--;
         if (slot.count <= 0) slot.id = ItemId.Air;
       }
-      sound.playEat(ateId === ItemId.HoneyBottle ? 'honey' : 'food');
+      if (isChorus) {
+        const tx = this.rig.position.x + (Math.random() - 0.5) * 14;
+        const tz = this.rig.position.z + (Math.random() - 0.5) * 14;
+        const ty = Math.max(SEA, this.world.surfaceHeight(Math.floor(tx), Math.floor(tz)));
+        this.rig.position.set(tx, ty + 0.1, tz);
+        this.vy = 0;
+        sound.playTeleport();
+        this.toastText = 'Chorus Fruit Teleported You!';
+        this.toastTimer = 2.0;
+      } else {
+        sound.playEat(ateId === ItemId.HoneyBottle ? 'honey' : 'food');
+      }
       this.buzz(controller, 0.5, 45);
       this.syncHeldVisual();
       this.wristHudDirty = true;
@@ -4787,9 +5096,36 @@ export class VoxelVREngine {
       return;
     }
 
-    this.world.set(ax, ay, az, slot.id);
-    if (slot.id === ItemId.RedstoneTorch) this.toggleRedstoneArea(ax, ay, az, true);
-    sound.playPlace(def.sound, slot.id);
+    const placedId = slot.id;
+    this.world.set(ax, ay, az, placedId);
+    if (placedId === ItemId.RedstoneTorch) this.toggleRedstoneArea(ax, ay, az, true);
+
+    // Snow Golem, Iron Golem & Wither Structure Summons!
+    if (placedId === ItemId.Pumpkin && this.world.get(ax, ay - 1, az) === ItemId.Snow && this.world.get(ax, ay - 2, az) === ItemId.Snow) {
+      this.world.set(ax, ay, az, ItemId.Air);
+      this.world.set(ax, ay - 1, az, ItemId.Air);
+      this.world.set(ax, ay - 2, az, ItemId.Air);
+      this.mobs.spawnMob('snow_golem', ax + 0.5, ay - 2, az + 0.5);
+      this.toastText = 'Summoned Snow Golem!';
+      this.toastTimer = 2.4;
+    } else if (placedId === ItemId.Pumpkin && this.world.get(ax, ay - 1, az) === ItemId.IronBlock && this.world.get(ax, ay - 2, az) === ItemId.IronBlock) {
+      this.world.set(ax, ay, az, ItemId.Air);
+      this.world.set(ax, ay - 1, az, ItemId.Air);
+      this.world.set(ax, ay - 2, az, ItemId.Air);
+      this.mobs.spawnMob('iron_golem', ax + 0.5, ay - 2, az + 0.5);
+      this.toastText = 'Summoned Iron Golem!';
+      this.toastTimer = 2.4;
+    } else if (placedId === ItemId.WitherSkeletonSkull && this.world.get(ax, ay - 1, az) === ItemId.SoulSand && this.world.get(ax, ay - 2, az) === ItemId.SoulSand) {
+      this.world.set(ax, ay, az, ItemId.Air);
+      this.world.set(ax, ay - 1, az, ItemId.Air);
+      this.world.set(ax, ay - 2, az, ItemId.Air);
+      this.mobs.spawnMob('wither', ax + 0.5, ay, az + 0.5);
+      sound.playDragonRoar();
+      this.toastText = 'WITHER SUMMONED!';
+      this.toastTimer = 4.0;
+    }
+
+    sound.playPlace(def.sound, placedId);
     this.heldVR.triggerSwing();
     this.buzz(controller, 0.45, 40);
 
@@ -4811,6 +5147,7 @@ export class VoxelVREngine {
   }
 
   private applyPlayerDamage(dmg: number, cause: 'generic' | 'fire' | 'berry' | 'freeze' | 'drown' | 'fall' = 'generic') {
+    if (cause === 'fire' && this.fireResTimer > 0) return;
     const armorPts = this.getTotalArmorPoints();
     const shieldHeld = this.armorSlots[4]?.id === ItemId.Shield || this.hotbar[this.selectedSlot]?.id === ItemId.Shield;
     const shieldMul = shieldHeld ? 0.65 : 1.0;
@@ -4848,6 +5185,11 @@ export class VoxelVREngine {
   }
 
   private respawnInVR() {
+    this.lastDeathPos = {
+      x: Math.floor(this.rig.position.x),
+      y: Math.floor(this.rig.position.y),
+      z: Math.floor(this.rig.position.z),
+    };
     this.hp = this.maxHp;
     this.hunger = this.maxHunger;
     this.vy = 0;
@@ -4883,6 +5225,160 @@ export class VoxelVREngine {
       }
     }
     return false;
+  }
+
+  private tickStatusTimers(dt: number) {
+    let changed = false;
+    if (this.strengthTimer > 0) {
+      this.strengthTimer = Math.max(0, this.strengthTimer - dt);
+      if (this.strengthTimer === 0) changed = true;
+    }
+    if (this.swiftnessTimer > 0) {
+      this.swiftnessTimer = Math.max(0, this.swiftnessTimer - dt);
+      if (this.swiftnessTimer === 0) changed = true;
+    }
+    if (this.fireResTimer > 0) {
+      this.fireResTimer = Math.max(0, this.fireResTimer - dt);
+      if (this.fireResTimer === 0) changed = true;
+    }
+    if (this.regenTimer > 0) {
+      this.regenTimer = Math.max(0, this.regenTimer - dt);
+      this.regenTickAccum += dt;
+      if (this.regenTickAccum >= 1.5) {
+        this.regenTickAccum -= 1.5;
+        if (this.hp < this.maxHp) {
+          this.hp = Math.min(this.maxHp, this.hp + 1);
+          changed = true;
+        }
+      }
+      if (this.regenTimer === 0) {
+        this.regenTickAccum = 0;
+        changed = true;
+      }
+    }
+    if (this.nightVisionTimer > 0) {
+      this.nightVisionTimer = Math.max(0, this.nightVisionTimer - dt);
+      if (this.nightVisionTimer === 0) changed = true;
+    }
+    if (changed) {
+      this.wristHudDirty = true;
+      this.flatHudDirty = true;
+    }
+  }
+
+  private computeMeleeDmg(heldId: ItemId, slot: InventorySlot | undefined, isRight: boolean): number {
+    const baseDmg = isRight ? ITEMS[heldId]?.swordDamage ?? 2 : 2;
+    let fallBonus = 0;
+    if (isRight && heldId === ItemId.Mace && !this.onGround && this.maxFallSpeed < -5) {
+      fallBonus = Math.min(28, Math.round(Math.abs(this.maxFallSpeed) * 1.15));
+      sound.playMaceSmash();
+      this.vy = Math.max(this.vy, 7.5);
+      this.maxFallSpeed = 0;
+      this.toastText = `Mace Smash! (${baseDmg + fallBonus} dmg)`;
+      this.toastTimer = 1.6;
+      this.wristHudDirty = true;
+    }
+    const enchBonus = isRight && slot?.enchant ? 3 : 0;
+    const strMul = this.strengthTimer > 0 ? 1.5 : 1.0;
+    return Math.round((baseDmg + fallBonus + enchBonus) * strMul);
+  }
+
+  private handleWindBurst(wx: number, wy: number, wz: number, fromPlayer: boolean) {
+    sound.playWindBurst();
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(this.debrisGeo, new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+      m.position.set(wx, wy + 0.2, wz);
+      this.scene.add(m);
+      this.debris.push({
+        mesh: m,
+        vx: (Math.random() - 0.5) * 6,
+        vy: 1.5 + Math.random() * 4.5,
+        vz: (Math.random() - 0.5) * 6,
+        life: 0.45,
+      });
+    }
+    const p = this.rig.position;
+    const dx = p.x - wx;
+    const dy = p.y + 0.6 - wy;
+    const dz = p.z - wz;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < 5.5) {
+      const falloff = 1 - dist / 5.5;
+      const horiz = Math.hypot(dx, dz) || 1;
+      const pushX = (dx / horiz) * 1.6 * falloff;
+      const pushZ = (dz / horiz) * 1.6 * falloff;
+      if (!this.isPlayerBlocked(p.x + pushX, p.y, p.z)) p.x += pushX;
+      if (!this.isPlayerBlocked(p.x, p.y, p.z + pushZ)) p.z += pushZ;
+      this.vy = Math.max(this.vy, (fromPlayer ? 11.8 : 9.2) * Math.max(0.55, falloff));
+      this.onGround = false;
+      if (fromPlayer) {
+        this.maxFallSpeed = 0;
+      } else if (this.mode === 'survival' && dist < 3.4) {
+        this.applyPlayerDamage(2, 'generic');
+      }
+    }
+  }
+
+  private getActiveBossBar(): { name: string; hp: number; maxHp: number; color: 'pink' | 'purple' | 'teal' } | null {
+    if (!this.world || !this.mobs) return null;
+    if (this.world.dimension === 'end' && !this.dragonDefeated) {
+      const dragon = this.mobs.mobs.find((m) => m.type === 'dragon' && m.hp > 0);
+      if (dragon) {
+        return { name: 'Ender Dragon', hp: Math.ceil(dragon.hp), maxHp: 200, color: 'pink' };
+      }
+    }
+    const p = this.rig.position;
+    let bestWither: MobEntity | null = null;
+    let bestWitherDist = 72;
+    let bestWarden: MobEntity | null = null;
+    let bestWardenDist = 48;
+    for (const m of this.mobs.mobs) {
+      if (m.hp <= 0) continue;
+      if (m.type === 'wither') {
+        const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
+        if (d < bestWitherDist) {
+          bestWitherDist = d;
+          bestWither = m;
+        }
+      } else if (m.type === 'warden') {
+        const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
+        if (d < bestWardenDist) {
+          bestWardenDist = d;
+          bestWarden = m;
+        }
+      }
+    }
+    if (bestWither) {
+      return { name: 'Wither', hp: Math.ceil(bestWither.hp), maxHp: 150, color: 'purple' };
+    }
+    if (bestWarden) {
+      return { name: 'Warden', hp: Math.ceil(bestWarden.hp), maxHp: 120, color: 'teal' };
+    }
+    return null;
+  }
+
+  private executeVillagerTrade(idx: number) {
+    const tr = VILLAGER_TRADES[idx];
+    if (!tr) return;
+    if (this.mode === 'survival') {
+      if (this.countItem(tr.costId) < tr.costCount) {
+        this.toastText = `Need ${tr.costCount}× ${ITEMS[tr.costId]?.name || 'Item'}`;
+        this.toastTimer = 1.8;
+        this.wristHudDirty = true;
+        return;
+      }
+      this.consumeItem(tr.costId, tr.costCount);
+    }
+    this.addItem(tr.outId, tr.outCount);
+    this.xp += 3;
+    sound.playMobCall('villager');
+    sound.playCraft();
+    this.buzz(this.ctr.right, 0.7, 50);
+    this.toastText = `Traded for ${tr.outCount}× ${ITEMS[tr.outId]?.name}!`;
+    this.toastTimer = 2.0;
+    this.syncHeldVisual();
+    this.wristHudDirty = true;
+    this.saveCurrentWorld();
   }
 
   // ---------- Inventory (Hotbar + Backpack + Chest), Box-Grid Crafting, Smelting & Enchanting ----------
@@ -4943,7 +5439,13 @@ export class VoxelVREngine {
       id !== ItemId.MusicDiscCat &&
       id !== ItemId.MusicDiscPigstep &&
       id !== ItemId.MusicDiscChirp &&
-      id !== ItemId.Elytra
+      id !== ItemId.Elytra &&
+      id !== ItemId.Mace &&
+      id !== ItemId.WolfArmor &&
+      id !== ItemId.Saddle &&
+      id !== ItemId.OakBoat &&
+      id !== ItemId.Minecart &&
+      id !== ItemId.RecoveryCompass
     );
   }
 
@@ -5006,7 +5508,7 @@ export class VoxelVREngine {
     return false;
   }
 
-  private openCraftBoard(tab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear', gridSize: 2 | 3) {
+  private openCraftBoard(tab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' | 'trade', gridSize: 2 | 3) {
     this.boardTab = tab;
     this.craftGridSize = gridSize;
     this.craftPage = 0;
@@ -5378,10 +5880,10 @@ export class VoxelVREngine {
 
     ctx.fillStyle = '#9ca3af';
     ctx.font = '12px sans-serif';
-    const dragonNote =
-      this.world.dimension === 'end' && !this.dragonDefeated
-        ? `Dragon HP: ${Math.ceil(this.mobs.mobs.find((m) => m.type === 'dragon')?.hp ?? 0)}/200`
-        : 'Aim at Craft Table / Grip block to place or eat food';
+    const boss = this.getActiveBossBar();
+    const dragonNote = boss
+      ? `${boss.name} HP: ${boss.hp}/${boss.maxHp}`
+      : 'Aim at Craft Table / Grip block to place or eat food';
     ctx.fillText(dragonNote, 12, 174);
     this.wristTex.needsUpdate = true;
   }
@@ -5565,12 +6067,13 @@ export class VoxelVREngine {
     }
 
     // Top Tabs Bar
-    const tabs: { id: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear'; label: string; x: number; w: number }[] = [
-      { id: 'craft', label: this.craftGridSize === 3 ? 'CRAFT 3×3' : 'CRAFT 2×2', x: 14, w: 118 },
-      { id: 'smelt', label: 'SMELT', x: 138, w: 96 },
-      { id: 'chest', label: 'CHEST', x: 240, w: 96 },
-      { id: 'enchant', label: 'ENCHANT', x: 342, w: 112 },
-      { id: 'gear', label: 'GEAR', x: 460, w: 96 },
+    const tabs: { id: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' | 'trade'; label: string; x: number; w: number }[] = [
+      { id: 'craft', label: this.craftGridSize === 3 ? 'CRAFT 3×3' : 'CRAFT 2×2', x: 14, w: 102 },
+      { id: 'smelt', label: 'SMELT', x: 120, w: 82 },
+      { id: 'chest', label: 'CHEST', x: 206, w: 82 },
+      { id: 'enchant', label: 'ENCHANT', x: 292, w: 98 },
+      { id: 'gear', label: 'GEAR', x: 394, w: 78 },
+      { id: 'trade', label: 'TRADE', x: 476, w: 86 },
     ];
     for (const tb of tabs) {
       const active = this.boardTab === tb.id;
@@ -5583,8 +6086,8 @@ export class VoxelVREngine {
       ctx.fillStyle = active ? '#f59e0b' : hov ? '#334155' : '#1f2937';
       ctx.fillRect(tb.x, 12, tb.w, 38);
       ctx.fillStyle = active ? '#111827' : '#e5e7eb';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(tb.label, tb.x + 14, 36);
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(tb.label, tb.x + 11, 36);
     }
 
     const closeHov = this.boardHoverId === 'btn_close';
@@ -6023,6 +6526,36 @@ export class VoxelVREngine {
         ctx.fillStyle = '#e9d5ff';
         ctx.fillText(tr.cost, 494, tr.y + 24);
       }
+
+      this.drawInventorySection(ctx, 272, defaultInvClick);
+    } else if (this.boardTab === 'trade') {
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(`VILLAGER TRADING · Emeralds Owned: ${this.countItem(ItemId.Emerald)}`, 20, 78);
+
+      VILLAGER_TRADES.forEach((tr, i) => {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const x = 18 + col * 204;
+        const y = 96 + row * 56;
+        const can = this.mode === 'creative' || this.countItem(tr.costId) >= tr.costCount;
+        const bid = `vtrade_${i}`;
+        const hov = this.boardHoverId === bid;
+        this.pushBoardBtn(bid, x, y, 194, 48, () => {
+          this.executeVillagerTrade(i);
+        });
+        ctx.fillStyle = can ? (hov ? '#065f46' : '#064e3b') : '#181e29';
+        ctx.fillRect(x, y, 194, 48);
+        ctx.strokeStyle = can ? '#34d399' : '#374151';
+        ctx.strokeRect(x, y, 194, 48);
+        this.drawTileIcon(ctx, tr.costId, x + 6, y + 10, 26);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(`${tr.costCount}→`, x + 36, y + 28);
+        this.drawTileIcon(ctx, tr.outId, x + 64, y + 10, 26);
+        ctx.fillStyle = can ? '#a7f3d0' : '#9ca3af';
+        ctx.fillText(`${tr.outCount} ${ITEMS[tr.outId]?.name.slice(0, 10)}`, x + 94, y + 28);
+      });
 
       this.drawInventorySection(ctx, 272, defaultInvClick);
     } else {
@@ -6721,7 +7254,7 @@ export class VoxelVREngine {
     this.emitFlatSnapshot(true);
   }
 
-  flatToggleBoard(tab?: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear') {
+  flatToggleBoard(tab?: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' | 'trade') {
     if (this.screen !== 'playing') return;
     if (this.craftBoardOpen && (!tab || this.boardTab === tab)) {
       this.flatCloseBoard();
@@ -6735,12 +7268,17 @@ export class VoxelVREngine {
     }
   }
 
-  flatSwitchBoardTab(tab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear') {
+  flatSwitchBoardTab(tab: 'craft' | 'smelt' | 'chest' | 'enchant' | 'gear' | 'trade') {
     if (!this.craftBoardOpen) return;
     this.boardTab = tab;
     this.craftPage = 0;
     this.selectedInvIdx = null;
     sound.playClick();
+    this.emitFlatSnapshot(true);
+  }
+
+  flatExecuteVillagerTrade(idx: number) {
+    this.executeVillagerTrade(idx);
     this.emitFlatSnapshot(true);
   }
 
@@ -7062,6 +7600,25 @@ export class VoxelVREngine {
         ? 'Night'
         : 'Day';
 
+    const bossBar = this.getActiveBossBar();
+    const activeEffects: { name: string; secs: number }[] = [];
+    if (this.strengthTimer > 0) activeEffects.push({ name: 'Strength', secs: Math.ceil(this.strengthTimer) });
+    if (this.swiftnessTimer > 0) activeEffects.push({ name: 'Swiftness', secs: Math.ceil(this.swiftnessTimer) });
+    if (this.fireResTimer > 0) activeEffects.push({ name: 'Fire Res', secs: Math.ceil(this.fireResTimer) });
+    if (this.regenTimer > 0) activeEffects.push({ name: 'Regen', secs: Math.ceil(this.regenTimer) });
+    if (this.nightVisionTimer > 0) activeEffects.push({ name: 'Night Vision', secs: Math.ceil(this.nightVisionTimer) });
+
+    const mountedMob = this.ridingMobId !== null ? this.mobs?.mobs.find((m) => m.id === this.ridingMobId) : undefined;
+    const ridingLabel = mountedMob
+      ? mountedMob.type === 'camel'
+        ? 'Riding Camel'
+        : 'Riding Horse'
+      : this.vehicleMode === 'boat'
+      ? 'Sailing Boat'
+      : this.vehicleMode === 'minecart'
+      ? 'Riding Minecart'
+      : null;
+
     this.onFlatSnapCb({
       active: this.flatModeActive && !this.xrSession,
       screen: this.screen,
@@ -7101,6 +7658,11 @@ export class VoxelVREngine {
       pos: { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) },
       dragonHp: dragon ? Math.ceil(dragon.hp) : null,
       dragonDefeated: this.dragonDefeated,
+      bossBar,
+      activeEffects,
+      spyglassZooming: this.spyglassZooming,
+      ridingLabel,
+      villagerTrades: VILLAGER_TRADES,
       savedWorlds: [...this.savedWorlds],
       settings: { ...this.settings },
       worldSettings: { ...this.activeWorldSettings },

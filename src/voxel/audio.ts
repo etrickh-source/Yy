@@ -1195,6 +1195,29 @@ class SoundEngine {
     else if (type === 'iron_golem') this.playTone(92, 68, 0.28, 'triangle', 0.05);
     else if (type === 'blaze') this.playNoise(0.2, 1900, 1.8, 0.045);
     else if (type === 'ghast') this.playTone(680, 320, 0.45, 'sine', 0.05);
+    else if (type === 'warden') this.playTone(72, 46, 0.55, 'sawtooth', 0.08);
+    else if (type === 'wither') this.playTone(120, 62, 0.5, 'sawtooth', 0.08);
+    else if (type === 'breeze') this.playNoise(0.22, 1250, 1.4, 0.055);
+    else if (type === 'shulker') this.playTone(460, 580, 0.16, 'triangle', 0.04);
+    else if (type === 'pillager') this.playTone(185, 145, 0.22, 'sawtooth', 0.04);
+    else if (type === 'armadillo') this.playTone(540, 640, 0.1, 'sine', 0.025);
+    else if (type === 'frog') this.playTone(180, 260, 0.14, 'triangle', 0.04);
+    else if (type === 'guardian' || type === 'drowned') this.playTone(320, 180, 0.28, 'sine', 0.045);
+  }
+
+  playMaceSmash() {
+    this.playExplosion();
+    this.playTone(160, 48, 0.38, 'sawtooth', 0.16);
+  }
+
+  playWindBurst() {
+    this.playNoise(0.22, 1400, 0.9, 0.12);
+    this.playTone(520, 240, 0.18, 'sine', 0.07);
+  }
+
+  playWardenSonicBoom() {
+    this.playTone(420, 65, 0.65, 'sawtooth', 0.16);
+    this.playNoise(0.4, 900, 0.8, 0.14);
   }
 
   playMobHurt(type: string) {

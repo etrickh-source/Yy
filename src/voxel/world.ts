@@ -258,7 +258,20 @@ export class VoxelWorld {
   }
 
   getBiomeAt(x: number, z: number): BiomeName {
-    if (this.dimension === 'nether') return 'Nether Wastes';
+    if (this.dimension === 'nether') {
+      const wx = Math.floor(x);
+      const wz = Math.floor(z);
+      const n = this.noise;
+      const basaltNoise = n.fbm2((wx - 220) / 28, (wz - 420) / 28, 2);
+      const crimsonNoise = n.fbm2((wx + 320) / 34, (wz - 180) / 34, 2);
+      const warpedNoise = n.fbm2((wx - 120) / 34, (wz + 410) / 34, 2);
+      const soulNoise = n.fbm2((wx - 500) / 36, (wz + 300) / 36, 2);
+      if (basaltNoise > 0.65) return 'Basalt Deltas';
+      if (warpedNoise > 0.58) return 'Warped Forest';
+      if (crimsonNoise > 0.56) return 'Crimson Forest';
+      if (soulNoise > 0.62) return 'Soul Sand Valley';
+      return 'Nether Wastes';
+    }
     if (this.dimension === 'end') return 'The End';
     return this.noise.sampleColumn(Math.floor(x), Math.floor(z)).biome;
   }
@@ -384,6 +397,8 @@ export class VoxelWorld {
         id !== ItemId.BirchLeaves &&
         id !== ItemId.JungleLeaves &&
         id !== ItemId.AcaciaLeaves &&
+        id !== ItemId.CherryLeaves &&
+        id !== ItemId.PaleOakLeaves &&
         id !== ItemId.AzaleaLeaves &&
         !ITEMS[id]?.cross
       ) {
@@ -461,6 +476,7 @@ export class VoxelWorld {
     lights: { x: number; y: number; z: number; level: number }[]
   ) {
     const n = this.noise;
+    const rng = n.createChunkRng(cx, cz);
     // Obsidian pillars arranged in a ring around (0,0)
     const pillarCenters: [number, number, number][] = [];
     for (let i = 0; i < 8; i++) {
@@ -468,6 +484,7 @@ export class VoxelWorld {
       pillarCenters.push([Math.round(Math.cos(ang) * 18), Math.round(Math.sin(ang) * 18), 28 + (i % 4) * 3]);
     }
 
+    let islandCols = 0;
     for (let lz = 0; lz < CS; lz++) {
       for (let lx = 0; lx < CS; lx++) {
         const wx = cx * CS + lx;
@@ -479,6 +496,32 @@ export class VoxelWorld {
           const botY = Math.floor(10 + dist * 0.22 + n.value2(wx / 9, wz / 9) * 2);
           for (let y = Math.max(2, botY); y <= topY; y++) {
             data[this.ix(lx, y, lz)] = ItemId.EndStone;
+          }
+        } else if (dist >= 54) {
+          // Outer End Islands with Chorus Plants
+          const isl = n.fbm2(wx / 26, wz / 26, 2);
+          if (isl > 0.56) {
+            islandCols++;
+            const topY = Math.floor(20 + (isl - 0.56) * 28);
+            const botY = Math.max(8, Math.floor(17 - (isl - 0.56) * 20));
+            for (let y = botY; y <= topY; y++) {
+              data[this.ix(lx, y, lz)] = ItemId.EndStone;
+            }
+            if (isl > 0.61 && n.hash2(wx * 11, wz * 13) > 0.965 && topY + 5 < H) {
+              const ch = 3 + ((n.hash2(wx, wz) * 3) | 0);
+              for (let dy = 1; dy <= ch; dy++) data[this.ix(lx, topY + dy, lz)] = ItemId.ChorusPlant;
+              if (lx + 1 < CS) data[this.ix(lx + 1, topY + ch, lz)] = ItemId.ChorusPlant;
+            }
+          }
+        }
+
+        // End Gateway near rim at (28, 23, 0)
+        if (Math.abs(wx - 28) <= 1 && Math.abs(wz) <= 1) {
+          if (wx === 28 && wz === 0) {
+            data[this.ix(lx, 22, lz)] = ItemId.Bedrock;
+            data[this.ix(lx, 23, lz)] = ItemId.EndGateway;
+            data[this.ix(lx, 24, lz)] = ItemId.Bedrock;
+            lights.push({ x: wx + 0.5, y: 23.5, z: wz + 0.5, level: 15 });
           }
         }
 
@@ -505,6 +548,27 @@ export class VoxelWorld {
         }
       }
     }
+
+    // End City Purpur Tower on rich outer End islands!
+    if (islandCols > 90 && rng() > 0.58) {
+      const baseY = 22;
+      for (let y = baseY; y <= baseY + 11; y++) {
+        const rad = y >= baseY + 8 ? 3 : 2;
+        for (let dz = -rad; dz <= rad; dz++) {
+          for (let dx = -rad; dx <= rad; dx++) {
+            const wall = Math.abs(dx) === rad || Math.abs(dz) === rad || y === baseY || y === baseY + 11;
+            const lx = 8 + dx, lz = 8 + dz;
+            if (lx < 0 || lx >= CS || lz < 0 || lz >= CS) continue;
+            data[this.ix(lx, y, lz)] = wall ? ItemId.PurpurBlock : ItemId.Air;
+          }
+        }
+      }
+      data[this.ix(8, baseY + 1, 8)] = ItemId.Chest;
+      data[this.ix(9, baseY + 1, 8)] = ItemId.ShulkerBox;
+      data[this.ix(8, baseY + 10, 8)] = ItemId.EndRod;
+      data[this.ix(8, baseY + 12, 8)] = ItemId.SeaLantern;
+      lights.push({ x: cx * CS + 8.5, y: baseY + 10.5, z: cz * CS + 8.5, level: 14 });
+    }
   }
 
   private genNetherChunk(
@@ -525,6 +589,7 @@ export class VoxelWorld {
         const ceilH = Math.floor(33 + n.fbm2((wx + 200) / 28, (wz - 200) / 28, 3) * 9);
         const soulNoise = n.fbm2((wx - 500) / 36, (wz + 300) / 36, 2);
         const crimsonNoise = n.fbm2((wx + 320) / 34, (wz - 180) / 34, 2);
+        const warpedNoise = n.fbm2((wx - 120) / 34, (wz + 410) / 34, 2);
         const basaltNoise = n.fbm2((wx - 220) / 28, (wz - 420) / 28, 2);
 
         for (let y = 0; y < H; y++) {
@@ -534,6 +599,7 @@ export class VoxelWorld {
           } else if (y <= floorH) {
             const oreR = n.hash3(wx * 3, y * 5, wz * 7);
             if (basaltNoise > 0.65 && y >= floorH - 2 && y > LAVA_SEA) b = ItemId.Basalt;
+            else if (y === floorH && warpedNoise > 0.58 && y > LAVA_SEA + 1) b = ItemId.WarpedNylium;
             else if (y === floorH && crimsonNoise > 0.56 && y > LAVA_SEA + 1) b = ItemId.CrimsonNylium;
             else if (y === floorH && soulNoise > 0.62 && y <= LAVA_SEA + 3) b = ItemId.SoulSand;
             else if (y === floorH && y <= LAVA_SEA + 2 && oreR > 0.72) {
@@ -559,6 +625,16 @@ export class VoxelWorld {
           data[this.ix(lx, y, lz)] = b;
         }
 
+        // Soul Torches on Soul Sand Valley
+        if (
+          floorH > LAVA_SEA &&
+          data[this.ix(lx, floorH, lz)] === ItemId.SoulSand &&
+          n.hash2(wx * 9, wz * 11) > 0.96
+        ) {
+          data[this.ix(lx, floorH + 1, lz)] = ItemId.SoulTorch;
+          lights.push({ x: wx + 0.5, y: floorH + 1.5, z: wz + 0.5, level: 12 });
+        }
+
         // Basalt Delta pillars
         if (basaltNoise > 0.71 && floorH > LAVA_SEA && n.hash2(wx * 5, wz * 7) > 0.78) {
           const ph = 2 + ((n.hash2(wx, wz) * 4) | 0);
@@ -567,7 +643,8 @@ export class VoxelWorld {
           }
         }
 
-        // Crimson Forest fungi trees & Shroomlight
+        // Crimson & Warped Forest fungi trees & Shroomlight
+        const nyliumTop = data[this.ix(lx, floorH, lz)];
         if (
           !isFortressStrip &&
           lx >= 2 &&
@@ -576,14 +653,15 @@ export class VoxelWorld {
           lz < CS - 2 &&
           floorH > LAVA_SEA + 1 &&
           floorH + 6 < ceilH &&
-          data[this.ix(lx, floorH, lz)] === ItemId.CrimsonNylium &&
+          (nyliumTop === ItemId.CrimsonNylium || nyliumTop === ItemId.WarpedNylium) &&
           n.hash2(wx * 13, wz * 17) > 0.96
         ) {
+          const isWarped = nyliumTop === ItemId.WarpedNylium;
           const th = 3 + ((n.hash2(wx, wz) * 2) | 0);
-          for (let dy = 1; dy <= th; dy++) data[this.ix(lx, floorH + dy, lz)] = ItemId.CrimsonStem;
+          for (let dy = 1; dy <= th; dy++) data[this.ix(lx, floorH + dy, lz)] = isWarped ? ItemId.WarpedStem : ItemId.CrimsonStem;
           for (let dz = -1; dz <= 1; dz++) {
             for (let dx = -1; dx <= 1; dx++) {
-              data[this.ix(lx + dx, floorH + th + 1, lz + dz)] = ItemId.NetherWartBlock;
+              data[this.ix(lx + dx, floorH + th + 1, lz + dz)] = isWarped ? ItemId.WarpedWartBlock : ItemId.NetherWartBlock;
             }
           }
           data[this.ix(lx + 1, floorH + th, lz)] = ItemId.Shroomlight;
@@ -646,6 +724,7 @@ export class VoxelWorld {
               if (biome === 'Desert' || biome === 'Coastal Shallows' || y <= SEA + 1) b = ItemId.Sand;
               else if (biome === 'Badlands') b = ItemId.RedSand;
               else if (biome === 'Mushroom Fields') b = ItemId.Mycelium;
+              else if (biome === 'Pale Garden') b = n.hash2(wx * 19, wz * 23) > 0.42 ? ItemId.PaleMoss : ItemId.Grass;
               else if (biome === 'Ice Spikes') b = n.hash2(wx * 29, wz * 31) > 0.9 ? ItemId.PowderSnow : n.hash2(wx, wz) > 0.35 ? ItemId.Ice : ItemId.Snow;
               else if (biome === 'Alpine Peaks' && y >= 32) b = n.hash2(wx * 29, wz * 31) > 0.88 ? ItemId.PowderSnow : n.hash2(wx, wz) > 0.7 ? ItemId.Ice : ItemId.Snow;
               else if (biome === 'Alpine Peaks' && y >= 27) b = ItemId.Stone;
@@ -690,20 +769,30 @@ export class VoxelWorld {
           data[this.ix(lx, y, lz)] = b;
         }
 
-        // Glowstone cavern ceilings, Dripstone & Deep Dark Sculk
+        // Glowstone cavern ceilings, Dripstone, Lush Caves & Deep Dark Sculk
         const deepDark = n.fbm2((wx + 700) / 30, (wz + 700) / 30, 2) > 0.62;
+        const lushCave = n.profile.archetype === 'lush' || n.fbm2((wx - 620) / 32, (wz + 420) / 32, 2) > 0.64;
         for (let y = 3; y < h - 4; y++) {
           const cur = data[this.ix(lx, y, lz)];
           const above = data[this.ix(lx, y + 1, lz)];
           const below = data[this.ix(lx, y - 1, lz)];
           if (cur === ItemId.Air && above === ItemId.Stone) {
-            if (n.hash3(wx, y, wz) > 0.992) {
+            if (lushCave && y >= 9 && y <= 20) {
+              data[this.ix(lx, y + 1, lz)] = ItemId.MossBlock;
+              if (n.hash3(wx, y, wz) > 0.78) {
+                data[this.ix(lx, y, lz)] = ItemId.GlowBerries;
+                lights.push({ x: wx + 0.5, y: y + 0.5, z: wz + 0.5, level: 12 });
+              }
+            } else if (n.hash3(wx, y, wz) > 0.992) {
               data[this.ix(lx, y, lz)] = ItemId.Glowstone;
               lights.push({ x: wx + 0.5, y: y + 0.5, z: wz + 0.5, level: 15 });
             } else if (y >= 6 && y <= 16 && n.hash3(wx * 11, y * 7, wz * 13) > 0.93) {
               data[this.ix(lx, y + 1, lz)] = ItemId.DripstoneBlock;
               data[this.ix(lx, y, lz)] = ItemId.PointedDripstone;
             }
+          } else if (lushCave && y >= 9 && y <= 18 && cur === ItemId.Air && below === ItemId.Stone) {
+            data[this.ix(lx, y - 1, lz)] = ItemId.MossBlock;
+            if (n.hash3(wx * 7, y, wz * 9) > 0.88) data[this.ix(lx, y, lz)] = ItemId.AzaleaLeaves;
           } else if (deepDark && y <= 11 && cur === ItemId.Air && below !== ItemId.Air && below !== ItemId.Water && below !== ItemId.Lava) {
             data[this.ix(lx, y - 1, lz)] = ItemId.Sculk;
             if (n.hash3(wx, y, wz) > 0.91) {
@@ -824,15 +913,17 @@ export class VoxelWorld {
           }
         }
 
-        if (h <= SEA + 1 || (topB !== ItemId.Grass && topB !== ItemId.Snow)) continue;
+        if (h <= SEA + 1 || (topB !== ItemId.Grass && topB !== ItemId.Snow && topB !== ItemId.PaleMoss)) continue;
 
         const r = n.hash2(wx * 13 + 7, wz * 17 + 3);
         const distSpawn = Math.hypot(wx - n.spawnX, wz - n.spawnZ);
         const treeChance =
           biome === 'Jungle'
             ? 0.96
-            : biome === 'Oak Forest' || biome === 'Birch Forest'
+            : biome === 'Oak Forest' || biome === 'Birch Forest' || biome === 'Pale Garden'
             ? 0.972
+            : biome === 'Cherry Grove' || biome === 'Savanna'
+            ? 0.978
             : biome === 'Snowy Taiga' || biome === 'Alpine Peaks'
             ? 0.978
             : 0.988;
@@ -860,12 +951,30 @@ export class VoxelWorld {
                 if (yy < H && !data[this.ix(lx + dx, yy, lz + dz)]) data[this.ix(lx + dx, yy, lz + dz)] = ItemId.JungleLeaves;
               }
             }
+          } else if (biome === 'Savanna') {
+            // Flat-top Acacia Tree with diagonal trunk bend
+            const th = 4 + (((r * 100) | 0) % 2);
+            for (let dy = 1; dy <= th; dy++) {
+              const ox = dy >= 3 && lx + 1 < CS - 1 ? 1 : 0;
+              if (h + dy < H) data[this.ix(lx + ox, h + dy, lz)] = ItemId.AcaciaLog;
+            }
+            const cxTop = Math.min(CS - 3, lx + 1);
+            for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+              if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+              if (h + th + 1 < H) data[this.ix(cxTop + dx, h + th + 1, lz + dz)] = ItemId.AcaciaLeaves;
+            }
           } else {
             const isBirch = biome === 'Birch Forest';
-            const logId = isBirch ? ItemId.BirchLog : ItemId.Log;
-            const leafId = isBirch ? ItemId.BirchLeaves : ItemId.Leaves;
+            const isCherry = biome === 'Cherry Grove';
+            const isPale = biome === 'Pale Garden';
+            const logId = isCherry ? ItemId.CherryLog : isPale ? ItemId.PaleOakLog : isBirch ? ItemId.BirchLog : ItemId.Log;
+            const leafId = isCherry ? ItemId.CherryLeaves : isPale ? ItemId.PaleOakLeaves : isBirch ? ItemId.BirchLeaves : ItemId.Leaves;
             const th = 4 + (((r * 100) | 0) % 2);
             for (let dy = 1; dy <= th; dy++) if (h + dy < H) data[this.ix(lx, h + dy, lz)] = logId;
+            if (isPale && n.hash2(wx * 3, wz * 7) > 0.65 && h + 2 < H) {
+              data[this.ix(lx, h + 2, lz)] = ItemId.CreakingHeart;
+              lights.push({ x: wx + 0.5, y: h + 2.5, z: wz + 0.5, level: 7 });
+            }
             for (let dy = th - 1; dy <= th + 2; dy++) {
               const rad = dy >= th + 1 ? 1 : 2;
               for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
@@ -874,11 +983,11 @@ export class VoxelWorld {
                 if (yy < H && !data[this.ix(lx + dx, yy, lz + dz)]) data[this.ix(lx + dx, yy, lz + dz)] = leafId;
               }
             }
-            if (n.hash2(wx * 5, wz * 9) > 0.82 && h + th - 2 < H && lx + 1 < CS) {
+            if (!isPale && n.hash2(wx * 5, wz * 9) > 0.82 && h + th - 2 < H && lx + 1 < CS) {
               data[this.ix(lx + 1, h + th - 2, lz)] = ItemId.Beehive;
             }
           }
-        } else if ((biome === 'Oak Forest' || biome === 'Jungle') && r > treeChance - 0.004 && distSpawn > 3.5 && h + 2 < H) {
+        } else if ((biome === 'Oak Forest' || biome === 'Jungle' || biome === 'Cherry Grove') && r > treeChance - 0.004 && distSpawn > 3.5 && h + 2 < H) {
           data[this.ix(lx, h + 1, lz)] = ItemId.Log;
           data[this.ix(lx, h + 2, lz)] = ItemId.AzaleaLeaves;
         } else if (h + 1 < H && !data[this.ix(lx, h + 1, lz)]) {
@@ -890,6 +999,8 @@ export class VoxelWorld {
               for (let dy = 1; dy <= 3; dy++) if (h + dy < H) data[this.ix(lx, h + dy, lz)] = ItemId.Bamboo;
             } else if (biome === 'Jungle' && fr > 0.925) {
               data[this.ix(lx, h + 1, lz)] = ItemId.MelonBlock;
+            } else if (biome === 'Cherry Grove' && fr > 0.86) {
+              data[this.ix(lx, h + 1, lz)] = fr > 0.93 ? ItemId.Wildflower : ItemId.Poppy;
             } else if (fr > 0.992) {
               data[this.ix(lx, h + 1, lz)] = ItemId.Pumpkin;
               lights.push({ x: wx + 0.5, y: h + 1.5, z: wz + 0.5, level: 14 });

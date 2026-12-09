@@ -107,8 +107,18 @@ export class HeldItemRig {
       this.buildBucket(id);
     } else if (id === ItemId.FlintAndSteel) {
       this.buildFlintAndSteel();
-    } else if (id === ItemId.Torch || id === ItemId.RedstoneTorch) {
-      this.buildTorch(id === ItemId.RedstoneTorch);
+    } else if (id === ItemId.Mace) {
+      this.buildMace();
+    } else if (id === ItemId.WindCharge || id === ItemId.Snowball) {
+      this.buildOrb(id === ItemId.WindCharge ? 0x93c5fd : 0xf8fafc);
+    } else if (id === ItemId.OakBoat) {
+      this.buildBoatModel();
+    } else if (id === ItemId.Minecart) {
+      this.buildMinecartModel();
+    } else if (id === ItemId.Torch || id === ItemId.RedstoneTorch || id === ItemId.SoulTorch || id === ItemId.EndRod) {
+      this.buildTorch(
+        id === ItemId.RedstoneTorch ? 'redstone' : id === ItemId.SoulTorch ? 'soul' : id === ItemId.EndRod ? 'endrod' : 'normal'
+      );
     } else if (def.placeable && !def.cross && def.tiles) {
       const mats = [
         new THREE.MeshLambertMaterial({ map: this.tileTexture(def.tiles[1]) }),
@@ -382,19 +392,27 @@ export class HeldItemRig {
     this.group.add(rig);
   }
 
-  private buildTorch(isRedstone: boolean) {
-    const stick = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.22, 0.034), new THREE.MeshStandardMaterial({ color: 0x734e28, roughness: 0.8 }));
-    stick.position.y = 0.04;
+  private buildTorch(variant: 'redstone' | 'soul' | 'endrod' | 'normal') {
+    const stickColor = variant === 'endrod' ? 0xa855f7 : 0x734e28;
+    const stick = new THREE.Mesh(
+      new THREE.BoxGeometry(variant === 'endrod' ? 0.036 : 0.034, variant === 'endrod' ? 0.06 : 0.22, variant === 'endrod' ? 0.036 : 0.034),
+      new THREE.MeshStandardMaterial({ color: stickColor, roughness: 0.8 })
+    );
+    stick.position.y = variant === 'endrod' ? -0.04 : 0.04;
+    const emberCol =
+      variant === 'redstone' ? 0xdc2626 : variant === 'soul' ? 0x0ea5e9 : variant === 'endrod' ? 0xfef08a : 0xffa114;
+    const flameCol =
+      variant === 'redstone' ? 0xff6660 : variant === 'soul' ? 0x7dd3fc : variant === 'endrod' ? 0xffffff : 0xffed4a;
     const ember = new THREE.Mesh(
       new THREE.BoxGeometry(0.044, 0.044, 0.044),
-      new THREE.MeshBasicMaterial({ color: isRedstone ? 0xdc2626 : 0xffa114 })
+      new THREE.MeshBasicMaterial({ color: emberCol })
     );
-    ember.position.y = 0.16;
+    ember.position.y = variant === 'endrod' ? 0.02 : 0.16;
     const flame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.036, 0.06, 0.036),
-      new THREE.MeshBasicMaterial({ color: isRedstone ? 0xff6660 : 0xffed4a })
+      new THREE.BoxGeometry(variant === 'endrod' ? 0.026 : 0.036, variant === 'endrod' ? 0.2 : 0.06, variant === 'endrod' ? 0.026 : 0.036),
+      new THREE.MeshBasicMaterial({ color: flameCol })
     );
-    flame.position.y = 0.21;
+    flame.position.y = variant === 'endrod' ? 0.12 : 0.21;
     this.flameMesh = flame;
 
     const rig = new THREE.Group();
@@ -497,6 +515,61 @@ export class HeldItemRig {
     const rig = new THREE.Group();
     rig.add(tube, stripe, cone, fuse);
     rig.rotation.set(-0.35, 0, 0);
+    this.group.add(rig);
+  }
+
+  private buildMace() {
+    const rod = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026, 0.28, 0.026),
+      new THREE.MeshLambertMaterial({ color: 0x93c5fd })
+    );
+    rod.position.y = 0.08;
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.11, 0.11),
+      new THREE.MeshLambertMaterial({ color: 0x475569 })
+    );
+    head.position.y = 0.25;
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.06, 0.12),
+      new THREE.MeshBasicMaterial({ color: 0x60a5fa })
+    );
+    core.position.y = 0.25;
+    const rig = new THREE.Group();
+    rig.add(rod, head, core);
+    rig.rotation.set(-0.35, 0, 0);
+    this.group.add(rig);
+  }
+
+  private buildOrb(col: number) {
+    const ball = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), new THREE.MeshLambertMaterial({ color: col }));
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const rig = new THREE.Group();
+    rig.add(ball, inner);
+    rig.position.set(0, 0.02, -0.02);
+    this.group.add(rig);
+  }
+
+  private buildBoatModel() {
+    const wood = new THREE.MeshLambertMaterial({ color: 0xa37b49 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.18), wood);
+    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 0.18), wood);
+    sideL.position.set(-0.06, 0.03, 0);
+    const sideR = sideL.clone();
+    sideR.position.x = 0.06;
+    const rig = new THREE.Group();
+    rig.add(base, sideL, sideR);
+    rig.position.set(0, 0.02, -0.03);
+    this.group.add(rig);
+  }
+
+  private buildMinecartModel() {
+    const iron = new THREE.MeshLambertMaterial({ color: 0x64748b });
+    const tub = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.16), iron);
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.13), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+    inner.position.y = 0.02;
+    const rig = new THREE.Group();
+    rig.add(tub, inner);
+    rig.position.set(0, 0.02, -0.03);
     this.group.add(rig);
   }
 

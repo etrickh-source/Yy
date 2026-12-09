@@ -17,6 +17,7 @@ import {
   Shield,
   Smartphone,
   Sparkles,
+  Store,
   Trash2,
   Users,
   X,
@@ -972,9 +973,16 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
         />
       )}
 
+      {/* Spyglass Zoom Scope Vignette */}
+      {!snap.boardOpen && snap.spyglassZooming && (
+        <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center bg-[radial-gradient(circle_at_center,transparent_28%,rgba(3,5,10,0.92)_56%,rgba(0,0,0,0.98)_100%)]">
+          <div className="w-[min(62vw,62vh)] h-[min(62vw,62vh)] rounded-full border-4 border-amber-500/50 shadow-[inset_0_0_40px_rgba(0,0,0,0.85)]" />
+        </div>
+      )}
+
       {/* Center Crosshair & Interaction Prompt */}
       {!snap.boardOpen && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-10">
           <div className="relative w-5 h-5 flex items-center justify-center">
             <span className="absolute w-4 h-0.5 bg-white/90 shadow-[0_0_3px_rgba(0,0,0,0.9)]" />
             <span className="absolute h-4 w-0.5 bg-white/90 shadow-[0_0_3px_rgba(0,0,0,0.9)]" />
@@ -988,25 +996,40 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
       )}
 
       {/* Top Info & Action Bar (Compact, Single-Row) */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3">
-        <div className="pointer-events-auto px-3 py-1.5 rounded-xl bg-black/45 backdrop-blur-sm border border-white/10 text-xs text-stone-100">
-          <div className="font-semibold flex items-center gap-2">
-            <span>{snap.biome}</span>
-            <span aria-hidden="true">·</span>
-            <span>{snap.timeOfDay}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono text-stone-300 tabular-nums">
-              {snap.pos.x}, {snap.pos.y}, {snap.pos.z}
-            </span>
+      <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <div className="pointer-events-auto px-3 py-1.5 rounded-xl bg-black/45 backdrop-blur-sm border border-white/10 text-xs text-stone-100">
+            <div className="font-semibold flex items-center gap-2">
+              <span>{snap.biome}</span>
+              <span aria-hidden="true">·</span>
+              <span>{snap.timeOfDay}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-stone-300 tabular-nums">
+                {snap.pos.x}, {snap.pos.y}, {snap.pos.z}
+              </span>
+            </div>
+            <div className="text-[11px] text-stone-400 flex items-center gap-2">
+              <span>{heldName}</span>
+              {snap.isFlying && <span className="text-sky-300 font-semibold">· Flying</span>}
+              {snap.gamepadName && <span className="text-emerald-300">· Controller</span>}
+              {!isMobileUI && !snap.pointerLocked && !snap.boardOpen && (
+                <span className="text-amber-300/90">· Click or drag view to look</span>
+              )}
+            </div>
           </div>
-          <div className="text-[11px] text-stone-400 flex items-center gap-2">
-            <span>{heldName}</span>
-            {snap.isFlying && <span className="text-sky-300 font-semibold">· Flying</span>}
-            {snap.gamepadName && <span className="text-emerald-300">· Controller</span>}
-            {!isMobileUI && !snap.pointerLocked && !snap.boardOpen && (
-              <span className="text-amber-300/90">· Click or drag view to look</span>
-            )}
-          </div>
+
+          {snap.activeEffects.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {snap.activeEffects.map((ef) => (
+                <div
+                  key={ef.name}
+                  className="px-2 py-0.5 rounded-md bg-emerald-950/75 border border-emerald-400/35 text-[11px] font-semibold text-emerald-200 tabular-nums"
+                >
+                  {ef.name} · {ef.secs}s
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2">
@@ -1042,19 +1065,51 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
         </div>
       </div>
 
-      {/* Center Top Toast & Ender Dragon Boss Bar */}
-      {(snap.toastText || (snap.dragonHp !== null && !snap.dragonDefeated)) && (
-        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 w-full max-w-sm px-4">
-          {snap.dragonHp !== null && !snap.dragonDefeated && (
-            <div className="w-full px-3 py-1.5 rounded-lg bg-black/60 border border-purple-400/35">
-              <div className="flex justify-between text-[11px] font-bold text-purple-200 mb-1">
-                <span>Ender Dragon</span>
-                <span className="tabular-nums">{snap.dragonHp}/200</span>
+      {/* Center Top Boss Health Bar & Toast */}
+      {(snap.toastText || snap.bossBar) && (
+        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 w-full max-w-sm px-4">
+          {snap.bossBar && (
+            <div
+              className={`w-full px-3 py-1.5 rounded-lg bg-black/65 border ${
+                snap.bossBar.color === 'pink'
+                  ? 'border-fuchsia-400/45'
+                  : snap.bossBar.color === 'teal'
+                  ? 'border-teal-400/45'
+                  : 'border-purple-400/45'
+              }`}
+            >
+              <div
+                className={`flex justify-between text-[11px] font-bold mb-1 ${
+                  snap.bossBar.color === 'pink'
+                    ? 'text-fuchsia-200'
+                    : snap.bossBar.color === 'teal'
+                    ? 'text-teal-200'
+                    : 'text-purple-200'
+                }`}
+              >
+                <span>{snap.bossBar.name}</span>
+                <span className="tabular-nums">
+                  {snap.bossBar.hp}/{snap.bossBar.maxHp}
+                </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-purple-950 overflow-hidden">
+              <div
+                className={`w-full h-2 rounded-full overflow-hidden ${
+                  snap.bossBar.color === 'pink'
+                    ? 'bg-fuchsia-950'
+                    : snap.bossBar.color === 'teal'
+                    ? 'bg-teal-950'
+                    : 'bg-purple-950'
+                }`}
+              >
                 <div
-                  className="h-full bg-purple-400 transition-all"
-                  style={{ width: `${Math.max(0, Math.min(100, (snap.dragonHp / 200) * 100))}%` }}
+                  className={`h-full transition-all ${
+                    snap.bossBar.color === 'pink'
+                      ? 'bg-fuchsia-400'
+                      : snap.bossBar.color === 'teal'
+                      ? 'bg-teal-400'
+                      : 'bg-purple-400'
+                  }`}
+                  style={{ width: `${Math.max(0, Math.min(100, (snap.bossBar.hp / snap.bossBar.maxHp) * 100))}%` }}
                 />
               </div>
             </div>
@@ -1171,8 +1226,13 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
         </>
       )}
 
-      {/* Bottom Survival Status Bars + Hotbar */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[96vw]">
+      {/* Bottom Survival Status Bars + Riding Status + Hotbar */}
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 max-w-[96vw]">
+        {snap.ridingLabel && (
+          <div className="px-3 py-1 rounded-lg bg-black/65 border border-sky-400/40 text-xs font-semibold text-sky-200">
+            {snap.ridingLabel} · Press C / Right Shift to Dismount
+          </div>
+        )}
         {snap.mode === 'survival' && (
           <div className="w-full max-w-[448px] px-1 space-y-1">
             {snap.armor > 0 && <PixelBar kind="armor" value={snap.armor} />}
@@ -1348,6 +1408,7 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
                         { id: 'smelt', label: 'Smelt', icon: Flame },
                         { id: 'chest', label: 'Chest', icon: Backpack },
                         { id: 'enchant', label: 'Enchant', icon: Sparkles },
+                        { id: 'trade', label: 'Trade', icon: Store },
                         { id: 'gear', label: 'Gear & Armor', icon: Shield },
                       ] as const
                     ).map((t) => {
@@ -1582,6 +1643,61 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
                           <span className="text-purple-300">{opt.cost}</span>
                         </button>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {snap.boardTab === 'trade' && (
+                  <div className="p-4 rounded-xl bg-[#151b26] border border-emerald-400/25 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-emerald-300">Villager Trading Offers</span>
+                      <span className="text-stone-300">Click any offer to exchange items</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {snap.villagerTrades.map((tr, tIdx) => {
+                        const costIcon = engine.getItemIconUrl(tr.costId);
+                        const outIcon = engine.getItemIconUrl(tr.outId);
+                        const costName = ITEMS[tr.costId]?.name || 'Item';
+                        const outName = ITEMS[tr.outId]?.name || 'Item';
+                        return (
+                          <button
+                            key={`${tr.costId}_${tr.outId}_${tIdx}`}
+                            type="button"
+                            onClick={() => engine.flatExecuteVillagerTrade(tIdx)}
+                            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-emerald-950/45 hover:bg-emerald-900/60 border border-emerald-400/35 text-left transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {costIcon && (
+                                <img
+                                  src={costIcon}
+                                  alt={costName}
+                                  referrerPolicy="no-referrer"
+                                  className="w-6 h-6 object-contain shrink-0"
+                                  style={{ imageRendering: 'pixelated' }}
+                                />
+                              )}
+                              <span className="text-xs font-semibold text-stone-200 truncate">
+                                {tr.costCount}× {costName}
+                              </span>
+                            </div>
+                            <span className="text-emerald-400 font-bold text-xs shrink-0">→</span>
+                            <div className="flex items-center gap-1.5 min-w-0 justify-end">
+                              {outIcon && (
+                                <img
+                                  src={outIcon}
+                                  alt={outName}
+                                  referrerPolicy="no-referrer"
+                                  className="w-6 h-6 object-contain shrink-0"
+                                  style={{ imageRendering: 'pixelated' }}
+                                />
+                              )}
+                              <span className="text-xs font-bold text-emerald-200 truncate">
+                                {tr.outCount}× {outName}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
