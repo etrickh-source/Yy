@@ -1,0 +1,509 @@
+{
+  "entities": {
+    "WorldSave": {
+      "title": "WorldSave",
+      "description": "A saved VoxelCraft VR world containing player state, world rules, inventory, and modified blocks per dimension.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique world document identifier matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this world save.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Player-chosen display name for the saved world.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "seed": {
+          "type": "number",
+          "description": "Resolved numeric terrain generation seed."
+        },
+        "seedRaw": {
+          "type": "string",
+          "description": "Optional raw seed string entered by the player.",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "mode": {
+          "type": "string",
+          "description": "Game mode for this world.",
+          "enum": ["survival", "creative"]
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "Difficulty preset for this world.",
+          "enum": ["peaceful", "easy", "normal", "hard"]
+        },
+        "dimension": {
+          "type": "string",
+          "description": "Current active dimension of the player.",
+          "enum": ["overworld", "nether", "end"]
+        },
+        "worldSettings": {
+          "type": "object",
+          "description": "Multiplayer access and gameplay rules (access, pvp, keepInventory, mobSpawning, daylightCycle, naturalRegen)."
+        },
+        "armorTier": {
+          "type": "number",
+          "description": "Computed armor defense tier."
+        },
+        "armorSlots": {
+          "type": "array",
+          "description": "Equipped armor and shield slots (up to 5 slots)."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Accumulated player experience points."
+        },
+        "dragonDefeated": {
+          "type": "boolean",
+          "description": "Whether the Ender Dragon has been defeated in this world."
+        },
+        "lastPlayed": {
+          "type": "number",
+          "description": "Unix epoch millisecond timestamp of the last play/save."
+        },
+        "hp": {
+          "type": "number",
+          "description": "Player health points (0 to 20)."
+        },
+        "hunger": {
+          "type": "number",
+          "description": "Player hunger points (0 to 20)."
+        },
+        "x": {
+          "type": "number",
+          "description": "Player X coordinate."
+        },
+        "y": {
+          "type": "number",
+          "description": "Player Y coordinate."
+        },
+        "z": {
+          "type": "number",
+          "description": "Player Z coordinate."
+        },
+        "respawn": {
+          "type": "object",
+          "description": "Saved respawn point coordinates { x, y, z }."
+        },
+        "worldTime": {
+          "type": "number",
+          "description": "In-world day/night cycle clock."
+        },
+        "hotbar": {
+          "type": "array",
+          "description": "Player 9-slot hotbar inventory."
+        },
+        "backpack": {
+          "type": "array",
+          "description": "Player 27-slot backpack inventory."
+        },
+        "chestItems": {
+          "type": "array",
+          "description": "Shared 27-slot chest storage."
+        },
+        "mods": {
+          "type": "array",
+          "description": "Modified Overworld blocks encoded as compact 'x,y,z:itemId' strings (max 4000)."
+        },
+        "netherMods": {
+          "type": "array",
+          "description": "Modified Nether blocks encoded as compact 'x,y,z:itemId' strings (max 4000)."
+        },
+        "endMods": {
+          "type": "array",
+          "description": "Modified End blocks encoded as compact 'x,y,z:itemId' strings (max 4000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the world save was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the world save was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "seed",
+        "mode",
+        "difficulty",
+        "dimension",
+        "armorTier",
+        "armorSlots",
+        "xp",
+        "dragonDefeated",
+        "lastPlayed",
+        "hp",
+        "hunger",
+        "x",
+        "y",
+        "z",
+        "respawn",
+        "worldTime",
+        "hotbar",
+        "backpack",
+        "chestItems",
+        "mods",
+        "netherMods",
+        "endMods",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user VR gameplay preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the settings owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "snapAngle": {
+          "type": "number",
+          "description": "VR turn snap angle in degrees (0 for smooth turn, or 30, 45, 90)."
+        },
+        "sfxVolume": {
+          "type": "number",
+          "description": "Audio volume multiplier between 0 and 1."
+        },
+        "renderDistance": {
+          "type": "number",
+          "description": "Chunk render radius (2 to 8)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "snapAngle",
+        "sfxVolume",
+        "renderDistance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendCode": {
+      "title": "FriendCode",
+      "description": "Shareable friend code mapping without any PII or email.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Uppercase alphanumeric friend code.",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the code owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public in-game display name.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public friend-visible player presence and display name (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "friendCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "friendCode", "online", "lastSeen", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Mutual friendship record keyed deterministically by sorted UIDs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nameA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "nameB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "requesterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userA", "userB", "nameA", "nameB", "requesterId", "status", "createdAt", "updatedAt"]
+    },
+    "ActiveSession": {
+      "title": "ActiveSession",
+      "description": "Friend-visible live multiplayer world session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "worldName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["survival", "creative"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["peaceful", "easy", "normal", "hard"]
+        },
+        "access": {
+          "type": "string",
+          "enum": ["friends", "invite", "private"]
+        },
+        "playerCount": {
+          "type": "number"
+        },
+        "maxPlayers": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "hostName", "roomId", "worldName", "mode", "difficulty", "access", "playerCount", "maxPlayers", "active", "createdAt", "updatedAt"]
+    },
+    "WorldInvite": {
+      "title": "WorldInvite",
+      "description": "Direct friend invitation to join a multiplayer world.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "toUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "worldName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["survival", "creative"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["peaceful", "easy", "normal", "hard"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "fromUid", "fromName", "toUid", "roomId", "worldName", "mode", "difficulty", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/worlds/{worldId}": {
+      "schema": {
+        "$ref": "#/entities/WorldSave"
+      },
+      "description": "Stores individual VR saved worlds strictly owned by the authenticated player (ownerId == request.auth.uid)."
+    },
+    "/userSettings/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Stores VR control and audio preferences for the authenticated player (userId == request.auth.uid)."
+    },
+    "/friendCodes/{code}": {
+      "schema": {
+        "$ref": "#/entities/FriendCode"
+      },
+      "description": "Shareable friend code lookups resolving to player UID and display name."
+    },
+    "/playerProfiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Public friend-visible player profile and online presence."
+    },
+    "/friendships/{pairId}": {
+      "schema": {
+        "$ref": "#/entities/Friendship"
+      },
+      "description": "Mutual friendship records between two players."
+    },
+    "/activeSessions/{hostUid}": {
+      "schema": {
+        "$ref": "#/entities/ActiveSession"
+      },
+      "description": "Active multiplayer host sessions visible to accepted friends."
+    },
+    "/worldInvites/{inviteId}": {
+      "schema": {
+        "$ref": "#/entities/WorldInvite"
+      },
+      "description": "Direct invitations sent between accepted friends."
+    }
+  }
+}

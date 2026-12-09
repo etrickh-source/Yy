@@ -1,0 +1,118 @@
+=========================================================================================================
+  VR MINECRAFT BLOCK BREAKING CALCULATOR — NUMBER OF HITS (SWINGS) REQUIRED FOR EVERY BLOCK & TOOL
+=========================================================================================================
+
+HOW VR HITS ARE CALCULATED (SO YOU CAN CODE THIS DIRECTLY INTO YOUR VR GAME):
+  * Standard VR Swing Rate: 1 Physical VR Swing / Hit = 0.25 seconds (5 Minecraft game ticks) of break power.
+  * Formula for your VR Game Code:
+      1. Block Max HP = Hardness * 6.0  (if player uses the right tool tier)
+      2. Block Max HP = Hardness * 20.0 (if player uses the wrong tool or too weak a tier)
+      3. Damage per VR Hit = Tool Speed Multiplier (Hand=1, Wood=2, Stone=4, Copper=5, Iron=6, Diamond=8, Netherite=9, Gold=12)
+      4. Total Hits Needed = Math.ceil(Block Max HP / Damage per VR Hit)
+      5. Instant-break blocks (Hardness 0) always take 1 Hit.
+
+LEGEND:
+  * Number (e.g., 4)   = Exact number of VR swings/hits to break the block AND drop its item.
+  * Number* (e.g., 15*) = Block breaks in that many hits, but drops NO ITEM (wrong tool / tier too low).
+  * INF                 = Unbreakable in Survival mode.
+  * Note: Tool columns assume you are using the matching tool type (e.g., Iron Pickaxe for Stone, Iron Axe for Wood).
+=========================================================================================================
+
+BLOCK CATEGORY / GROUP             | HARD  | TOOL    | HAND  | WOOD  | STONE | COPPR | IRON  | DIAMD | NETHR | GOLD  | SHEAR | SWORD
+------------------------------------------------------------------------------------------------------------------------------------
+UNBREAKABLE / TECHNICAL BLOCKS     | INF   | None    | INF   | INF   | INF   | INF   | INF   | INF   | INF   | INF   | INF   | INF  
+   Blocks included: Bedrock, Barrier, Command Block, Repeating Command Block, Chain Command Block, Structure Block, Structure Void, Jigsaw Block, Light Block, End Portal, End Portal Frame, End Gateway, Nether Portal, Reinforced Deepslate (Survival Note: 55.0 hardness, uncollectible), Moving Piston, Border Block (Edu), Allow / Deny Block (Edu)
+------------------------------------------------------------------------------------------------------------------------------------
+REINFORCED DEEPSLATE (SPECIAL)     | 55.0  | None    | 1100* | 1100* | 1100* | 1100* | 1100* | 1100* | 1100* | 1100* | 1100* | 734* 
+   Blocks included: Reinforced Deepslate (Cannot drop item, no tool speed bonus)
+------------------------------------------------------------------------------------------------------------------------------------
+OBSIDIAN & ANCIENT DEBRIS TIER (Ha | 50.0  | Pickaxe | 1000* | 500*  | 250*  | 200*  | 167*  | 38    | 34    | 84*   | 1000* | 667* 
+   Blocks included: Obsidian, Crying Obsidian, Respawn Anchor, Enchanting Table (Hardness 5.0 - listed below)
+------------------------------------------------------------------------------------------------------------------------------------
+ANCIENT DEBRIS & NETHERITE (Hardne | 50.0  | Pickaxe | 1000* | 500*  | 250*  | 200*  | 167*  | 38    | 34    | 84*   | 1000* | 667* 
+   Blocks included: Block of Netherite
+------------------------------------------------------------------------------------------------------------------------------------
+ANCIENT DEBRIS (Hardness 30.0)     | 30.0  | Pickaxe | 600*  | 300*  | 150*  | 120*  | 100*  | 23    | 20    | 50*   | 600*  | 400* 
+   Blocks included: Ancient Debris
+------------------------------------------------------------------------------------------------------------------------------------
+ENDER CHEST (Hardness 22.5)        | 22.5  | Pickaxe | 450*  | 68    | 34    | 27    | 23    | 17    | 15    | 12    | 450*  | 300* 
+   Blocks included: Ender Chest
+------------------------------------------------------------------------------------------------------------------------------------
+HEAVY / SPAWNER / TRIAL TIER (Hard | 50.0  | Pickaxe | 1000* | 500*  | 250*  | 200*  | 167*  | 125*  | 112*  | 84*   | 1000* | 667* 
+   Blocks included: Heavy Core, Vault, Ominous Vault, Trial Spawner, Ominous Trial Spawner
+------------------------------------------------------------------------------------------------------------------------------------
+ANVILS, BELLS & SPAWNERS (Hardness | 5.0   | Pickaxe | 100*  | 50*   | 25*   | 20*   | 5     | 4     | 4     | 9*    | 100*  | 67*  
+   Blocks included: Anvil, Chipped Anvil, Damaged Anvil, Bell, Monster Spawner, Block of Iron, Block of Gold, Block of Diamond, Block of Emerald, Block of Raw Iron, Block of Raw Gold, Block of Raw Copper, Enchanting Table, Iron Door, Iron Trapdoor, Iron Bars, Chain
+------------------------------------------------------------------------------------------------------------------------------------
+COPPER BLOCKS & REDSTONE BLOCKS (H | 3.0   | Pickaxe | 60*   | 30*   | 5     | 4     | 3     | 3     | 2     | 5*    | 60*   | 40*  
+   Blocks included: Block of Copper (All Oxidation & Waxed Variants), Cut Copper (All Variants), Chiseled Copper (All Variants), Copper Grate (All Variants), Copper Bulb (All Variants), Copper Door (All Variants), Copper Trapdoor (All Variants), Block of Redstone, Block of Coal, Block of Lapis Lazuli
+------------------------------------------------------------------------------------------------------------------------------------
+DEEPSLATE & DEEPSLATE ORES (Hardne | 3.0   | Pickaxe | 60*   | 9     | 5     | 4     | 3     | 3     | 2     | 2     | 60*   | 40*  
+   Blocks included: Deepslate, Cobbled Deepslate, Polished Deepslate, Deepslate Bricks, Cracked Deepslate Bricks, Deepslate Tiles, Cracked Deepslate Tiles, Chiseled Deepslate
+------------------------------------------------------------------------------------------------------------------------------------
+DEEPSLATE ORES (Hardness 4.5)      | 4.5   | Pickaxe | 90*   | 45*   | 7     | 6     | 5     | 4     | 3     | 8*    | 90*   | 60*  
+   Blocks included: Deepslate Coal Ore, Deepslate Copper Ore, Deepslate Iron Ore, Deepslate Gold Ore, Deepslate Redstone Ore, Deepslate Lapis Lazuli Ore, Deepslate Diamond Ore, Deepslate Emerald Ore
+------------------------------------------------------------------------------------------------------------------------------------
+OVERWORLD ORES (Hardness 3.0)      | 3.0   | Pickaxe | 60*   | 9     | 5     | 4     | 3     | 3     | 2     | 2     | 60*   | 40*  
+   Blocks included: Coal Ore, Copper Ore, Iron Ore, Gold Ore, Redstone Ore, Lapis Lazuli Ore, Diamond Ore, Emerald Ore, Nether Quartz Ore, Nether Gold Ore, Gilded Blackstone
+------------------------------------------------------------------------------------------------------------------------------------
+COBBLESTONE, BRICKS & PRISMARINE ( | 2.0   | Pickaxe | 40*   | 6     | 3     | 3     | 2     | 2     | 2     | 1     | 40*   | 27*  
+   Blocks included: Cobblestone, Mossy Cobblestone, Bricks, Nether Bricks, Red Nether Bricks, Chiseled Nether Bricks, Cracked Nether Bricks, Nether Brick Fence, Blackstone, Polished Blackstone, Polished Blackstone Bricks, Gilded Blackstone, End Stone (Hardness 3.0), End Stone Bricks (Hardness 3.0), Purpur Block, Purpur Pillar, Bone Block, Lodestone (Hardness 3.5), Furnace, Blast Furnace, Smoker, Dispenser, Dropper, Observer
+------------------------------------------------------------------------------------------------------------------------------------
+STONE, DEEPSLATE VARIANTS & TERRAC | 1.5   | Pickaxe | 30*   | 5     | 3     | 2     | 2     | 2     | 1     | 1     | 30*   | 20*  
+   Blocks included: Stone, Smooth Stone, Stone Bricks, Mossy Stone Bricks, Cracked Stone Bricks, Chiseled Stone Bricks, Granite, Polished Granite, Diorite, Polished Diorite, Andesite, Polished Andesite, Tuff, Polished Tuff, Tuff Bricks, Chiseled Tuff, Mud Bricks, Prismarine, Prismarine Bricks, Dark Prismarine, Terracotta, All 16 Colored Terracottas, All 16 Glazed Terracottas, Dripstone Block, Pointed Dripstone, Amethyst Block, Budding Amethyst, Quartz Block, Smooth Quartz
+------------------------------------------------------------------------------------------------------------------------------------
+BASALT, CONCRETES & ICE (Hardness  | 1.2   | Pickaxe | 25*   | 4     | 2     | 2     | 2     | 1     | 1     | 1     | 25*   | 17*  
+   Blocks included: Concrete (All 16 Colors), Basalt, Polished Basalt, Smooth Basalt, Calcite (0.75), Packed Ice (0.5), Blue Ice (2.8), Sandstone (0.8), Red Sandstone (0.8), Netherrack (0.4), Crimson Nylium (0.4), Warped Nylium (0.4), Magma Block (0.5)
+------------------------------------------------------------------------------------------------------------------------------------
+WOOD LOGS, PLANKS & WOODEN BLOCKS  | 2.0   | Axe     | 12    | 6     | 3     | 3     | 2     | 2     | 2     | 1     | 12    | 8    
+   Blocks included: All Overworld Logs & Wood (Oak, Spruce, Birch, Jungle, Acacia, Dark Oak, Mangrove, Cherry, Pale Oak), All Stripped Logs & Wood, All Crimson & Warped Stems / Hyphae, Block of Bamboo / Stripped Bamboo, All Wooden Planks, Slabs, Stairs, Fences, Fence Gates, Crafting Table (2.5), Chest (2.5), Trapped Chest (2.5), Barrel (2.5), Bookshelf (1.5), Chiseled Bookshelf (1.5), Lectern (2.5), Jukebox (2.0), Note Block (0.8), Wooden Doors (3.0), Wooden Trapdoors (3.0), Signs & Hanging Signs (1.0), Campfire & Soul Campfire (2.0), Beehive (0.6), Bee Nest (0.3), Composter (0.6), Loom (2.5), Cartography Table (2.5), Fletching Table (2.5), Smithing Table (2.5)
+------------------------------------------------------------------------------------------------------------------------------------
+PUMPKINS, MELONS & MUSHROOM BLOCKS | 1.0   | Axe     | 6     | 3     | 2     | 2     | 1     | 1     | 1     | 1     | 6     | 4    
+   Blocks included: Pumpkin, Carved Pumpkin, Jack o'Lantern, Melon, Cocoa, Red Mushroom Block (0.2), Brown Mushroom Block (0.2), Mushroom Stem (0.2), Mangrove Roots (0.7)
+------------------------------------------------------------------------------------------------------------------------------------
+DIRT, SAND, GRAVEL & SOIL BLOCKS ( | 0.5   | Shovel  | 3     | 2     | 1     | 1     | 1     | 1     | 1     | 1     | 3     | 2    
+   Blocks included: Dirt (0.5), Grass Block (0.6), Podzol (0.5), Mycelium (0.6), Coarse Dirt (0.5), Rooted Dirt (0.5), Dirt Path (0.65), Farmland (0.6), Mud (0.5), Muddy Mangrove Roots (0.7), Sand (0.5), Red Sand (0.5), Gravel (0.6), Clay (0.6), Soul Sand (0.5), Soul Soil (0.5), Concrete Powder (All 16 Colors - 0.5), Snow Block (0.2), Snow Layer (0.1), Suspicious Sand (0.25), Suspicious Gravel (0.25)
+------------------------------------------------------------------------------------------------------------------------------------
+HOE BLOCKS: LEAVES, HAY, SCULK & S | 0.5   | Hoe     | 3     | 2     | 1     | 1     | 1     | 1     | 1     | 1     | 1     | 2    
+   Blocks included: Hay Bale (0.5), Target (0.5), Dried Kelp Block (0.5), Nether Wart Block (1.0), Warped Wart Block (1.0), Shroomlight (1.0), Sponge (0.6), Wet Sponge (0.6), Moss Block (0.1), Moss Carpet (0.1), Sculk (0.2), Sculk Catalyst (3.0), Sculk Sensor (1.5), Calibrated Sculk Sensor (1.5), Sculk Shrieker (3.0), All Leaves (0.2 - Shears/Hoe), Azalea Leaves (0.2), Flowering Azalea Leaves (0.2)
+------------------------------------------------------------------------------------------------------------------------------------
+WOOL & CARPETS (Hardness 0.8 / 0.1 | 0.8   | Shears  | 5     | 5     | 5     | 5     | 5     | 5     | 5     | 5     | 1     | 4    
+   Blocks included: All 16 Colors of Wool (0.8), All 16 Colors of Carpet (0.1)
+------------------------------------------------------------------------------------------------------------------------------------
+COBWEBS & BAMBOO (Hardness 4.0 / 1 | 4.0   | Sword   | 80*   | 80*   | 80*   | 80*   | 80*   | 80*   | 80*   | 80*   | 2     | 2    
+   Blocks included: Cobweb (4.0 - Sword/Shears), Bamboo Shoot / Stalk (1.0 - Sword)
+------------------------------------------------------------------------------------------------------------------------------------
+GLASS, GLOWSTONE & SEA LANTERN (Ha | 0.3   | None    | 2     | 2     | 2     | 2     | 2     | 2     | 2     | 2     | 2     | 2    
+   Blocks included: Glass, All 16 Stained Glass, Glass Panes, All 16 Stained Glass Panes, Tinted Glass, Glowstone, Sea Lantern, Redstone Lamp, Beacon (3.0 - Pickaxe), Conduit (3.0 - Pickaxe)
+------------------------------------------------------------------------------------------------------------------------------------
+BEDS, CAKES & SOFT DECOR (Hardness | 0.2   | None    | 2     | 2     | 2     | 2     | 2     | 2     | 2     | 2     | 2     | 1    
+   Blocks included: All 16 Colored Beds (0.2), Cake (0.5), Candle Cake (0.5), Frogspawn (0.0), Turtle Egg (0.5), Sniffer Egg (0.5)
+------------------------------------------------------------------------------------------------------------------------------------
+INSTANT-BREAK BLOCKS (Hardness 0.0 | 0.0   | Any     | 1     | 1     | 1     | 1     | 1     | 1     | 1     | 1     | 1     | 1    
+   Blocks included: Torch, Soul Torch, Redstone Torch, Lantern (3.5 Pickaxe), Soul Lantern (3.5 Pickaxe), Grass / Tall Grass, Fern / Large Fern, All Flowers & Tall Flowers, Saplings, Mushrooms, Sugar Cane, Wheat / Carrots / Potatoes / Beetroots, Nether Wart, Sweet Berry Bush, Redstone Dust, Redstone Repeater, Redstone Comparator, Lever, Buttons, Tripwire Hook, String, Slime Block, Honey Block, TNT, Scaffolding, Lily Pad, Dead Bush, Vines, Glow Lichen, Kelp, Seagrass, Sea Pickle, Coral / Coral Fans (Dead), Spore Blossom, Hanging Roots, Pink Petals, Leaf Litter
+------------------------------------------------------------------------------------------------------------------------------------
+
+=========================================================================================================
+  QUICK-COPY JAVASCRIPT / THREE.JS VR MINING DAMAGE TABLE (FOR YOUR VR GAME SCRIPT)
+=========================================================================================================
+const TOOL_DAMAGE_PER_HIT = {
+  hand: 1,
+  wood: 2,
+  stone: 4,
+  copper: 5,
+  iron: 6,
+  diamond: 8,
+  netherite: 9,
+  gold: 12,
+  shears_wool: 5,
+  shears_leaves: 15,
+  sword_cobweb: 15
+};
+
+function getHitsToBreak(hardness, isRightToolTier, toolMultiplier) {
+  if (hardness < 0) return Infinity;
+  if (hardness === 0) return 1;
+  const blockHP = hardness * (isRightToolTier ? 6.0 : 20.0);
+  return Math.ceil(blockHP / toolMultiplier);
+}

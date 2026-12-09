@@ -1,0 +1,6 @@
+{
+  "name": "VoxelCraft VR",
+  "description": "An immersive WebXR and desktop voxel sandbox with procedural biomes, vertex ambient occlusion, dynamic lighting, articulated mobs, crafting, and spatial VR interaction.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
