@@ -45,6 +45,7 @@ const foreignCloudWorldIds = new Set<string>();
 const lastSyncedDigests = new Map<string, string>();
 let knownSettingsOwnerId: string | null = null;
 let lastSyncedSettingsDigest: string | null = null;
+let cachedDisplayName: string | null = null;
 
 function clampNumber(val: unknown, fallback: number, min?: number, max?: number): number {
   const n = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -67,6 +68,9 @@ export function sanitizeDisplayName(raw: string | null | undefined, fallback = '
 }
 
 export function deriveSafePlayerName(): string {
+  if (cachedDisplayName && cachedDisplayName.trim()) {
+    return cachedDisplayName;
+  }
   const user = auth.currentUser;
   if (!user) return 'Steve';
   if (user.displayName && user.displayName.trim()) {
@@ -197,6 +201,7 @@ export function resetCloudSaveCache() {
   lastSyncedDigests.clear();
   knownSettingsOwnerId = null;
   lastSyncedSettingsDigest = null;
+  cachedDisplayName = null;
 }
 
 export async function loadCloudWorlds(): Promise<SavedWorldData[]> {
@@ -443,7 +448,43 @@ export function friendshipPairId(uid1: string, uid2: string): string {
   return uid1 < uid2 ? `${uid1}__${uid2}` : `${uid2}__${uid1}`;
 }
 
-export async function ensurePlayerProfile(displayNameOverride?: string): Promise<PlayerProfileRecord | null> {
+export async function loadPlayerProfile(): Promise<PlayerProfileRecord | null> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return null;
+  const profileRef = doc(db, 'playerProfiles', user.uid);
+  try {
+    const snap = await getDoc(profileRef);
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    const displayName = sanitizeDisplayName(
+      typeof d.displayName === 'string' ? d.displayName : deriveSafePlayerName(),
+      'Player'
+    );
+    const usernameSet = Boolean(d.usernameSet);
+    if (usernameSet) {
+      cachedDisplayName = displayName;
+    }
+    const friendCode =
+      typeof d.friendCode === 'string' && VALID_FRIEND_CODE_RE.test(d.friendCode)
+        ? d.friendCode
+        : makeFriendCodeFromUid(user.uid);
+    return {
+      uid: user.uid,
+      displayName,
+      friendCode,
+      online: Boolean(d.online),
+      usernameSet,
+      lastSeen: clampNumber(d.lastSeen, Date.now(), 0),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `playerProfiles/${user.uid}`);
+  }
+}
+
+export async function ensurePlayerProfile(
+  displayNameOverride?: string,
+  markUsernameSet = false
+): Promise<PlayerProfileRecord | null> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return null;
   const displayName = sanitizeDisplayName(displayNameOverride || deriveSafePlayerName(), 'Player');
@@ -457,8 +498,10 @@ export async function ensurePlayerProfile(displayNameOverride?: string): Promise
   }
 
   let friendCode = '';
+  let usernameSet = markUsernameSet;
   if (snap.exists()) {
     const d = snap.data();
+    usernameSet = markUsernameSet || Boolean(d.usernameSet);
     friendCode =
       typeof d.friendCode === 'string' && VALID_FRIEND_CODE_RE.test(d.friendCode)
         ? d.friendCode
@@ -467,6 +510,7 @@ export async function ensurePlayerProfile(displayNameOverride?: string): Promise
       await updateDoc(profileRef, {
         displayName,
         online: true,
+        usernameSet,
         lastSeen: Date.now(),
         updatedAt: serverTimestamp(),
       });
@@ -495,6 +539,7 @@ export async function ensurePlayerProfile(displayNameOverride?: string): Promise
         displayName,
         friendCode,
         online: true,
+        usernameSet,
         lastSeen: Date.now(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -502,6 +547,10 @@ export async function ensurePlayerProfile(displayNameOverride?: string): Promise
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `playerProfiles/${user.uid}`);
     }
+  }
+
+  if (usernameSet) {
+    cachedDisplayName = displayName;
   }
 
   const codeRef = doc(db, 'friendCodes', friendCode);
@@ -530,6 +579,7 @@ export async function ensurePlayerProfile(displayNameOverride?: string): Promise
     displayName,
     friendCode,
     online: true,
+    usernameSet,
     lastSeen: Date.now(),
   };
 }
@@ -782,7 +832,7 @@ export async function loadFriendActiveSessions(friendUids: string[]): Promise<Ac
         if (!d.active || now - updatedAtMs > 15 * 60 * 1000) return;
         results.push({
           ownerId: String(d.ownerId || fUid),
-          hostName: String(d.hostName || 'Friend'),
+          hostName: String(d.hostName || 'Player'),
           roomId: String(d.roomId || ''),
           worldName: String(d.worldName || 'World'),
           mode: VALID_MODES.includes(d.mode) ? d.mode : 'survival',
@@ -799,6 +849,79 @@ export async function loadFriendActiveSessions(friendUids: string[]): Promise<Ac
     })
   );
   return results;
+}
+
+export async function loadOpenActiveSessions(): Promise<ActiveSessionRecord[]> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return [];
+  try {
+    const q = query(
+      collection(db, 'activeSessions'),
+      where('active', '==', true),
+      where('access', '==', 'friends'),
+      limit(20)
+    );
+    const snap = await getDocs(q);
+    const now = Date.now();
+    const results: ActiveSessionRecord[] = [];
+    for (const docSnap of snap.docs) {
+      const d = docSnap.data();
+      const ownerId = String(d.ownerId || docSnap.id);
+      if (ownerId === user.uid) continue;
+      const updatedAtMs =
+        d.updatedAt && typeof d.updatedAt.toMillis === 'function' ? d.updatedAt.toMillis() : now;
+      if (!d.active || now - updatedAtMs > 15 * 60 * 1000) continue;
+      results.push({
+        ownerId,
+        hostName: String(d.hostName || 'Player'),
+        roomId: String(d.roomId || ''),
+        worldName: String(d.worldName || 'World'),
+        mode: VALID_MODES.includes(d.mode) ? d.mode : 'survival',
+        difficulty: VALID_DIFFICULTIES.includes(d.difficulty) ? d.difficulty : 'normal',
+        access: VALID_ACCESS_MODES.includes(d.access) ? d.access : 'friends',
+        playerCount: clampInt(d.playerCount, 1, 0, 16),
+        maxPlayers: clampInt(d.maxPlayers, 8, 1, 16),
+        active: true,
+        updatedAtMs,
+      });
+    }
+    return results;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'activeSessions');
+  }
+}
+
+export async function loadOnlinePlayerProfiles(): Promise<PlayerProfileRecord[]> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return [];
+  try {
+    const q = query(
+      collection(db, 'playerProfiles'),
+      where('online', '==', true),
+      limit(25)
+    );
+    const snap = await getDocs(q);
+    const now = Date.now();
+    const results: PlayerProfileRecord[] = [];
+    for (const docSnap of snap.docs) {
+      const d = docSnap.data();
+      const uid = String(d.uid || docSnap.id);
+      if (uid === user.uid) continue;
+      const lastSeen = clampNumber(d.lastSeen, 0, 0);
+      if (now - lastSeen > 20 * 60 * 1000) continue;
+      results.push({
+        uid,
+        displayName: sanitizeDisplayName(typeof d.displayName === 'string' ? d.displayName : 'Player', 'Player'),
+        friendCode: typeof d.friendCode === 'string' ? d.friendCode : '',
+        online: true,
+        usernameSet: Boolean(d.usernameSet),
+        lastSeen,
+      });
+    }
+    return results;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'playerProfiles');
+  }
 }
 
 export async function sendWorldInvite(

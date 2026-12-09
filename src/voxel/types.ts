@@ -31,7 +31,23 @@ export interface PlayerProfileRecord {
   displayName: string;
   friendCode: string;
   online: boolean;
+  usernameSet?: boolean;
   lastSeen: number;
+}
+
+export interface LobbyPlayerInfo {
+  uid: string;
+  displayName: string;
+  status: 'in_world' | 'online';
+  roomId?: string;
+  worldName?: string;
+  hostName?: string;
+  mode?: GameMode;
+  difficulty?: Difficulty;
+  access?: WorldAccessMode;
+  playerCount?: number;
+  maxPlayers?: number;
+  isHost?: boolean;
 }
 
 export type FriendshipStatus = 'pending' | 'accepted';

@@ -249,7 +249,7 @@
     },
     "PlayerProfile": {
       "title": "PlayerProfile",
-      "description": "Public friend-visible player presence and display name (no PII).",
+      "description": "Public signed-in player username and online presence (no PII).",
       "type": "object",
       "properties": {
         "uid": {
@@ -271,6 +271,10 @@
         },
         "online": {
           "type": "boolean"
+        },
+        "usernameSet": {
+          "type": "boolean",
+          "description": "Whether the player has explicitly entered and saved their multiplayer username."
         },
         "lastSeen": {
           "type": "number"
@@ -485,7 +489,7 @@
       "schema": {
         "$ref": "#/entities/PlayerProfile"
       },
-      "description": "Public friend-visible player profile and online presence."
+      "description": "Public signed-in player profile, username, and online presence."
     },
     "/friendships/{pairId}": {
       "schema": {
@@ -497,13 +501,13 @@
       "schema": {
         "$ref": "#/entities/ActiveSession"
       },
-      "description": "Active multiplayer host sessions visible to accepted friends."
+      "description": "Active multiplayer host sessions visible to signed-in players."
     },
     "/worldInvites/{inviteId}": {
       "schema": {
         "$ref": "#/entities/WorldInvite"
       },
-      "description": "Direct invitations sent between accepted friends."
+      "description": "Direct invitations sent to signed-in players."
     }
   }
 }

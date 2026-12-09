@@ -410,6 +410,77 @@ async function startServer() {
     }
   };
 
+  const buildLobbyPlayers = () => {
+    const byUid = new Map<
+      string,
+      {
+        uid: string;
+        displayName: string;
+        status: 'in_world' | 'online';
+        roomId?: string;
+        worldName?: string;
+        hostName?: string;
+        mode?: 'survival' | 'creative';
+        difficulty?: 'peaceful' | 'easy' | 'normal' | 'hard';
+        access?: 'friends' | 'invite' | 'private';
+        playerCount?: number;
+        maxPlayers?: number;
+        isHost?: boolean;
+      }
+    >();
+
+    for (const [uid, sockets] of userSockets.entries()) {
+      let chosenMeta: SocketMeta | null = null;
+      for (const s of sockets) {
+        if (s.readyState !== WebSocket.OPEN) continue;
+        const m = socketMeta.get(s);
+        if (!m || !m.uid) continue;
+        if (!chosenMeta || (m.roomId && !chosenMeta.roomId)) {
+          chosenMeta = m;
+        }
+      }
+      if (!chosenMeta) continue;
+
+      const room = chosenMeta.roomId ? rooms.get(chosenMeta.roomId) : undefined;
+      if (room && room.worldSettings.access !== 'private') {
+        byUid.set(uid, {
+          uid,
+          displayName: chosenMeta.displayName,
+          status: 'in_world',
+          roomId: room.roomId,
+          worldName: room.worldName,
+          hostName: room.hostName,
+          mode: room.mode,
+          difficulty: room.difficulty,
+          access: room.worldSettings.access,
+          playerCount: room.players.size,
+          maxPlayers: MAX_ROOM_PLAYERS,
+          isHost: room.hostUid === uid,
+        });
+      } else {
+        byUid.set(uid, {
+          uid,
+          displayName: chosenMeta.displayName,
+          status: 'online',
+        });
+      }
+    }
+
+    return Array.from(byUid.values()).slice(0, 30);
+  };
+
+  const broadcastLobbyState = () => {
+    const players = buildLobbyPlayers();
+    const raw = JSON.stringify({ type: 'lobby:state', players });
+    for (const client of wss.clients) {
+      if (client.readyState !== WebSocket.OPEN) continue;
+      const m = socketMeta.get(client);
+      if (m && m.uid) {
+        client.send(raw);
+      }
+    }
+  };
+
   const removePlayerFromRoom = (ws: WebSocket, meta: SocketMeta) => {
     if (!meta.roomId) return;
     const room = rooms.get(meta.roomId);
@@ -423,6 +494,7 @@ async function startServer() {
         if (pm && pm.roomId === room.roomId) pm.roomId = null;
       }
       rooms.delete(room.roomId);
+      broadcastLobbyState();
       return;
     }
 
@@ -433,6 +505,7 @@ async function startServer() {
       uid: meta.uid,
       playerCount: room.players.size,
     });
+    broadcastLobbyState();
   };
 
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4 * 1024 * 1024 });
@@ -496,7 +569,16 @@ async function startServer() {
           userSockets.set(uid, set);
         }
         set.add(ws);
+        if (meta.roomId) {
+          const hosted = rooms.get(meta.roomId);
+          if (hosted) {
+            const p = hosted.players.get(uid);
+            if (p) p.displayName = meta.displayName;
+            if (hosted.hostUid === uid) hosted.hostName = meta.displayName;
+          }
+        }
         sendWs(ws, { type: 'auth:ack', uid });
+        broadcastLobbyState();
         return;
       }
 
@@ -584,6 +666,7 @@ async function startServer() {
           roomId,
           playerCount: room.players.size,
         });
+        broadcastLobbyState();
         return;
       }
 
@@ -607,6 +690,7 @@ async function startServer() {
           mode: room.mode,
           difficulty: room.difficulty,
         });
+        broadcastLobbyState();
         return;
       }
 
@@ -646,7 +730,6 @@ async function startServer() {
         }
         const isHost = meta.uid === room.hostUid;
         const isInvited = room.invitedUids.has(meta.uid);
-        const isFriend = room.friendUids.has(meta.uid) || meta.friendUids.has(room.hostUid);
 
         if (!isHost) {
           if (room.worldSettings.access === 'private') {
@@ -655,10 +738,6 @@ async function startServer() {
           }
           if (room.worldSettings.access === 'invite' && !isInvited) {
             sendWs(ws, { type: 'room:error', error: 'Invite required: ask the host to send you a world invite.' });
-            return;
-          }
-          if (room.worldSettings.access === 'friends' && !isFriend && !isInvited) {
-            sendWs(ws, { type: 'room:error', error: 'Friends Only: add the host as a friend to join.' });
             return;
           }
         }
@@ -714,6 +793,7 @@ async function startServer() {
           },
           meta.uid
         );
+        broadcastLobbyState();
         return;
       }
 
@@ -815,6 +895,7 @@ async function startServer() {
         }
       }
       removePlayerFromRoom(ws, meta);
+      broadcastLobbyState();
     });
   });
 

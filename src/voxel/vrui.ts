@@ -7,6 +7,7 @@ import {
   FAMOUS_MC_SEEDS,
   GameMode,
   GameSettings,
+  LobbyPlayerInfo,
   SavedWorldData,
   VRScreen,
   WorldAccessMode,
@@ -106,10 +107,13 @@ export class VRMenuSystem {
   private settings: GameSettings;
   private heightOffset = 0;
 
-  // Multiplayer, Friends, World Settings & Voice State
+  // Multiplayer, Players, World Settings & Voice State
   private friendCode = '';
   private signedIn = false;
+  private usernameReady = false;
+  private username = '';
   private friendsList: VRFriendEntry[] = [];
+  private lobbyPlayers: LobbyPlayerInfo[] = [];
   private friendsPage = 0;
   private incomingInvites: WorldInviteRecord[] = [];
   private inMultiplayerSession = false;
@@ -292,8 +296,11 @@ export class VRMenuSystem {
 
   setMultiplayerData(data: {
     signedIn?: boolean;
+    usernameReady?: boolean;
+    username?: string;
     friendCode?: string;
     friendsList?: VRFriendEntry[];
+    lobbyPlayers?: LobbyPlayerInfo[];
     incomingInvites?: WorldInviteRecord[];
     inMultiplayerSession?: boolean;
     isHost?: boolean;
@@ -303,8 +310,11 @@ export class VRMenuSystem {
     voiceActive?: boolean;
   }) {
     if (data.signedIn !== undefined) this.signedIn = data.signedIn;
+    if (data.usernameReady !== undefined) this.usernameReady = data.usernameReady;
+    if (data.username !== undefined) this.username = data.username;
     if (data.friendCode !== undefined) this.friendCode = data.friendCode;
     if (data.friendsList !== undefined) this.friendsList = data.friendsList;
+    if (data.lobbyPlayers !== undefined) this.lobbyPlayers = data.lobbyPlayers;
     if (data.incomingInvites !== undefined) this.incomingInvites = data.incomingInvites;
     if (data.inMultiplayerSession !== undefined) this.inMultiplayerSession = data.inMultiplayerSession;
     if (data.isHost !== undefined) this.isHost = data.isHost;
@@ -571,12 +581,12 @@ export class VRMenuSystem {
       this.drawBtn(ctx, this.mainButtons, 'title_play', 164, 128, 440, 74, 'Play Worlds', () => this.setScreen('worlds'), 'primary');
 
       const inviteTag = this.incomingInvites.length > 0 ? ` (${this.incomingInvites.length} Invite!)` : '';
-      const onlineFriends = this.friendsList.filter((f) => f.session).length;
+      const playingCount = this.lobbyPlayers.filter((p) => p.status === 'in_world' && p.roomId).length;
       const friendsLabel = inviteTag
-        ? `Friends & Join${inviteTag}`
-        : onlineFriends > 0
-        ? `Friends (${onlineFriends} Playing)`
-        : 'Friends & Multiplayer';
+        ? `Join Invite${inviteTag}`
+        : playingCount > 0
+        ? `Players Online (${playingCount} Playing)`
+        : 'Multiplayer Players';
       this.drawBtn(
         ctx,
         this.mainButtons,
@@ -627,7 +637,11 @@ export class VRMenuSystem {
       ctx.fillStyle = '#fbbf24';
       ctx.font = '16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
-        this.friendCode ? `Your Friend Code: ${this.friendCode}  ·  Voice Chat Ready` : 'Sign in with Google on desktop overlay to add & join friends!',
+        this.signedIn && this.usernameReady
+          ? `Player: ${this.username}  ·  Voice Chat Ready`
+          : this.signedIn
+          ? 'Enter your username on the launcher screen to join Multiplayer!'
+          : 'Sign in with Google on the launcher screen to play Multiplayer!',
         384,
         504
       );
@@ -913,7 +927,7 @@ export class VRMenuSystem {
       // Multiplayer Access + More World Settings
       const accessText =
         this.draft.worldSettings.access === 'friends'
-          ? 'Access: Friends Join'
+          ? 'Access: Open Players'
           : this.draft.worldSettings.access === 'invite'
           ? 'Access: Invite Only'
           : 'Access: Private Solo';
@@ -1004,7 +1018,7 @@ export class VRMenuSystem {
       };
 
       const accessLabel =
-        target.access === 'friends' ? 'Access: Friends Can Join' : target.access === 'invite' ? 'Access: Invite Only' : 'Access: Private Solo';
+        target.access === 'friends' ? 'Access: Open Multiplayer' : target.access === 'invite' ? 'Access: Invite Only' : 'Access: Private Solo';
       this.drawBtn(
         ctx,
         this.mainButtons,
@@ -1104,9 +1118,9 @@ export class VRMenuSystem {
       ctx.font = '16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
         target.access === 'friends'
-          ? 'Accepted friends can see your world and join anytime.'
+          ? 'Signed-in players can see your world and join anytime.'
           : target.access === 'invite'
-          ? 'Friends need an Invite notification from you to join.'
+          ? 'Players need an Invite notification from you to join.'
           : 'Solo mode — nobody can join until you open access.',
         384,
         394
@@ -1125,17 +1139,66 @@ export class VRMenuSystem {
         'primary'
       );
     } else if (this.screen === 'friends') {
+      const playerMap = new Map<
+        string,
+        {
+          uid: string;
+          name: string;
+          roomId?: string;
+          worldName?: string;
+          playerCount?: number;
+          maxPlayers?: number;
+          access?: WorldAccessMode;
+          status: 'in_world' | 'online';
+        }
+      >();
+      for (const lp of this.lobbyPlayers) {
+        playerMap.set(lp.uid, {
+          uid: lp.uid,
+          name: lp.displayName,
+          roomId: lp.roomId,
+          worldName: lp.worldName,
+          playerCount: lp.playerCount,
+          maxPlayers: lp.maxPlayers,
+          access: lp.access,
+          status: lp.status,
+        });
+      }
+      for (const f of this.friendsList) {
+        if (f.status === 'accepted' && !playerMap.has(f.uid)) {
+          if (f.session) {
+            playerMap.set(f.uid, {
+              uid: f.uid,
+              name: f.name,
+              roomId: f.session.roomId,
+              worldName: f.session.worldName,
+              playerCount: f.session.playerCount,
+              maxPlayers: f.session.maxPlayers,
+              access: f.session.access,
+              status: 'in_world',
+            });
+          }
+        }
+      }
+      const combinedPlayers = Array.from(playerMap.values()).sort((a, b) => {
+        const sa = a.roomId ? 0 : 1;
+        const sb = b.roomId ? 0 : 1;
+        return sa - sb || a.name.localeCompare(b.name);
+      });
+
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 28px "Chakra Petch", sans-serif';
-      ctx.fillText('FRIENDS & MULTIPLAYER', 42, 56);
+      ctx.fillText('MULTIPLAYER PLAYERS', 42, 56);
 
       ctx.fillStyle = '#9ca3af';
       ctx.font = '16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
-        this.signedIn
-          ? `Friend Code: ${this.friendCode || '...'}  ·  ${this.friendsList.length} Friends`
-          : 'Sign in with Google on desktop screen to add friends',
+        !this.signedIn
+          ? 'Sign in with Google on the launcher screen to play multiplayer'
+          : !this.usernameReady
+          ? 'Enter your username on the launcher screen before joining'
+          : `${this.username}  ·  ${combinedPlayers.length} ${combinedPlayers.length === 1 ? 'player' : 'players'} online`,
         42,
         82
       );
@@ -1219,71 +1282,61 @@ export class VRMenuSystem {
         listStartY = 176;
       }
 
-      if (this.friendsList.length === 0) {
+      if (!this.signedIn || !this.usernameReady) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#9ca3af';
         ctx.font = '20px "Plus Jakarta Sans", sans-serif';
         ctx.fillText(
-          this.signedIn
-            ? 'No friends added yet. Share your Friend Link from the launch screen!'
-            : 'Sign in with Google on the launcher to use Friends & Voice Chat.',
+          !this.signedIn
+            ? 'Sign in with Google on the launcher screen to see and join players.'
+            : 'Enter your username on the launcher screen to join Multiplayer.',
+          384,
+          290
+        );
+      } else if (combinedPlayers.length === 0) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '20px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(
+          'No other players online right now. Launch a world to host!',
           384,
           290
         );
       } else {
         const perPage = this.incomingInvites.length > 0 ? 3 : 4;
-        const maxPage = Math.max(0, Math.ceil(this.friendsList.length / perPage) - 1);
+        const maxPage = Math.max(0, Math.ceil(combinedPlayers.length / perPage) - 1);
         if (this.friendsPage > maxPage) this.friendsPage = maxPage;
         const start = this.friendsPage * perPage;
 
         for (let i = 0; i < perPage; i++) {
           const idx = start + i;
-          if (idx >= this.friendsList.length) break;
-          const fr = this.friendsList[idx];
+          if (idx >= combinedPlayers.length) break;
+          const pl = combinedPlayers[idx];
           const y = listStartY + i * 82;
+          const joinable = Boolean(pl.roomId && pl.access !== 'invite' && pl.access !== 'private');
 
           ctx.fillStyle = '#141820';
           ctx.fillRect(42, y, 684, 72);
-          ctx.strokeStyle = fr.session ? '#22c55e' : '#374151';
+          ctx.strokeStyle = joinable ? '#22c55e' : '#374151';
           ctx.lineWidth = 2;
           ctx.strokeRect(42, y, 684, 72);
 
           ctx.textAlign = 'left';
           ctx.fillStyle = '#f3f4f6';
           ctx.font = 'bold 21px "Plus Jakarta Sans", sans-serif';
-          ctx.fillText(fr.name, 58, y + 30);
+          ctx.fillText(pl.name, 58, y + 30);
 
-          ctx.fillStyle = fr.session ? '#4ade80' : '#9ca3af';
+          ctx.fillStyle = joinable ? '#4ade80' : '#9ca3af';
           ctx.font = '15px "Plus Jakarta Sans", sans-serif';
-          if (fr.status === 'pending_in') {
-            ctx.fillStyle = '#fbbf24';
-            ctx.fillText('Sent you a Friend Request', 58, y + 54);
-            this.drawBtn(
-              ctx,
-              this.mainButtons,
-              `fr_acc_${idx}`,
-              558,
-              y + 14,
-              152,
-              44,
-              'Accept',
-              () => this.callbacks.onAcceptFriendRequest(fr.pairId),
-              'primary',
-              this.hoverMainId,
-              17
-            );
-          } else if (fr.status === 'pending_out') {
-            ctx.fillText('Friend request pending...', 58, y + 54);
-          } else if (fr.session) {
-            const s = fr.session;
+          if (pl.roomId && pl.worldName) {
             ctx.fillText(
-              `Playing: ${s.worldName} (${s.playerCount}/${s.maxPlayers}) · ${
-                s.access === 'friends' ? 'Open to Friends' : s.access === 'invite' ? 'Invite Only' : 'Private'
+              `Playing: ${pl.worldName} (${pl.playerCount || 1}/${pl.maxPlayers || 8}) · ${
+                pl.access === 'invite' ? 'Invite Only' : 'Open World'
               }`,
               58,
               y + 54
             );
-            if (s.access === 'friends') {
+            if (joinable) {
               this.drawBtn(
                 ctx,
                 this.mainButtons,
@@ -1293,7 +1346,7 @@ export class VRMenuSystem {
                 152,
                 44,
                 'Join World',
-                () => this.callbacks.onJoinFriendRoom(s.roomId),
+                () => this.callbacks.onJoinFriendRoom(pl.roomId!),
                 'primary',
                 this.hoverMainId,
                 17
@@ -1308,14 +1361,14 @@ export class VRMenuSystem {
                 152,
                 44,
                 'Invite',
-                () => this.callbacks.onInviteFriend(fr.uid),
+                () => this.callbacks.onInviteFriend(pl.uid),
                 'selected',
                 this.hoverMainId,
                 17
               );
             }
           } else {
-            ctx.fillText('Online / Added Friend', 58, y + 54);
+            ctx.fillText('Online · In menu', 58, y + 54);
             if (this.inMultiplayerSession && this.isHost) {
               this.drawBtn(
                 ctx,
@@ -1326,7 +1379,7 @@ export class VRMenuSystem {
                 152,
                 44,
                 'Invite',
-                () => this.callbacks.onInviteFriend(fr.uid),
+                () => this.callbacks.onInviteFriend(pl.uid),
                 'selected',
                 this.hoverMainId,
                 17

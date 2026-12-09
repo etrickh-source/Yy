@@ -2,6 +2,7 @@ import {
   Difficulty,
   Dimension,
   GameMode,
+  LobbyPlayerInfo,
   WorldInviteRecord,
   WorldMultiplayerSettings,
 } from './types';
@@ -53,6 +54,7 @@ export interface MultiplayerCallbacks {
   onSettingsUpdated?: (worldSettings: WorldMultiplayerSettings, mode: GameMode, difficulty: Difficulty) => void;
   onInviteReceived?: (invite: WorldInviteRecord) => void;
   onRtcSignal?: (fromUid: string, data: Record<string, unknown>) => void;
+  onLobbyUpdate?: (players: LobbyPlayerInfo[]) => void;
 }
 
 interface VoicePeerNode {
@@ -415,6 +417,7 @@ export class MultiplayerClient {
   private friendUids: string[] = [];
   private callbacks: MultiplayerCallbacks;
   private reconnectTimer: number | null = null;
+  private reconnectAttempts = 0;
   private closed = false;
   private pendingMessages: string[] = [];
   private pendingHostMsg: Record<string, unknown> | null = null;
@@ -432,10 +435,17 @@ export class MultiplayerClient {
 
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${proto}//${window.location.host}/ws`;
-    const ws = new WebSocket(wsUrl);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch {
+      this.callbacks.onConnectionChange?.(false);
+      return;
+    }
     this.ws = ws;
 
     ws.onopen = () => {
+      this.reconnectAttempts = 0;
       this.callbacks.onConnectionChange?.(true);
       if (this.uid) {
         this.rawSend({
@@ -517,17 +527,21 @@ export class MultiplayerClient {
         this.callbacks.onInviteReceived?.(msg.invite as WorldInviteRecord);
       } else if (type === 'rtc:signal' && msg.data) {
         this.callbacks.onRtcSignal?.(String(msg.fromUid || ''), msg.data as Record<string, unknown>);
+      } else if (type === 'lobby:state' && Array.isArray(msg.players)) {
+        this.callbacks.onLobbyUpdate?.(msg.players as LobbyPlayerInfo[]);
       }
     };
 
     ws.onclose = () => {
       this.callbacks.onConnectionChange?.(false);
       if (this.ws === ws) this.ws = null;
-      if (!this.closed && this.reconnectTimer === null) {
+      if (!this.closed && this.reconnectTimer === null && this.reconnectAttempts < 6) {
+        const delay = Math.min(30000, 2500 * Math.pow(2, this.reconnectAttempts));
+        this.reconnectAttempts += 1;
         this.reconnectTimer = window.setTimeout(() => {
           this.reconnectTimer = null;
           this.connect();
-        }, 2500);
+        }, delay);
       }
     };
 
@@ -551,7 +565,12 @@ export class MultiplayerClient {
     this.uid = uid;
     this.displayName = displayName;
     this.friendUids = friendUids;
-    if (!uid) return;
+    if (!uid) {
+      this.pendingHostMsg = null;
+      this.pendingJoinRoomId = null;
+      return;
+    }
+    this.reconnectAttempts = 0;
     this.connect();
     this.rawSend({
       type: 'auth:hello',

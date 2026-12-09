@@ -40,6 +40,7 @@ import {
   ITEMS,
   InventorySlot,
   ItemId,
+  LobbyPlayerInfo,
   RECIPES,
   Recipe,
   SMELT_RECIPES,
@@ -138,6 +139,7 @@ export interface VRStatusState {
 
 export interface MultiplayerStatusState {
   connected: boolean;
+  usernameReady: boolean;
   roomId: string;
   isHost: boolean;
   peerCount: number;
@@ -145,6 +147,7 @@ export interface MultiplayerStatusState {
   voiceMuted: boolean;
   worldSettings: WorldMultiplayerSettings;
   wsInvites: WorldInviteRecord[];
+  lobbyPlayers: LobbyPlayerInfo[];
   notice: string | null;
 }
 
@@ -255,6 +258,8 @@ export class VoxelVREngine {
   private maxHunger = 20;
   private testingMode = false;
   private superHasteMode = false;
+  private speechRec: { stop?: () => void; abort?: () => void } | null = null;
+  private voiceCommandStarted = false;
 
   enableTestingMode() {
     this.testingMode = true;
@@ -343,15 +348,17 @@ export class VoxelVREngine {
   private steveBody: SteveBodyInstance | null = null;
   private prevPlayerPos = new THREE.Vector3();
 
-  // Multiplayer, Friends & Spatial Voice State
+  // Multiplayer, Players & Spatial Voice State
   private mpClient!: MultiplayerClient;
   private voiceChat!: VoiceChatManager;
   private mpConnected = false;
   private currentUserUid = '';
   private currentDisplayName = 'Steve';
   private currentFriendCode = '';
+  private usernameReady = false;
   private friendUids: string[] = [];
   private vrFriendsList: VRFriendEntry[] = [];
+  private lobbyPlayers: LobbyPlayerInfo[] = [];
   private incomingInvites: WorldInviteRecord[] = [];
   private wsInvites: WorldInviteRecord[] = [];
   private activeWorldSettings: WorldMultiplayerSettings = { ...DEFAULT_WORLD_SETTINGS };
@@ -591,6 +598,11 @@ export class VoxelVREngine {
       onRtcSignal: (fromUid, data) => {
         void this.voiceChat.handleSignal(fromUid, data);
       },
+      onLobbyUpdate: (players) => {
+        this.lobbyPlayers = players;
+        this.syncMenuMultiplayerData();
+        this.emitMultiplayerStatus(null);
+      },
     });
   }
 
@@ -758,7 +770,11 @@ export class VoxelVREngine {
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       this.onContextLostCb?.(false);
     });
+  }
 
+  private startVoiceCommandListener() {
+    if (this.voiceCommandStarted || this.disposed) return;
+    this.voiceCommandStarted = true;
     try {
       const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRec) {
@@ -774,6 +790,10 @@ export class VoxelVREngine {
             }
           }
         };
+        rec.onerror = () => {
+          // ignore permission denied or unavailable speech service
+        };
+        this.speechRec = rec;
         rec.start();
       }
     } catch {
@@ -1394,7 +1414,7 @@ export class VoxelVREngine {
     this.attachFlatHeldRig(this.flatModeActive);
     this.syncHeldVisual();
     if (this.world.dimension === 'end' && this.activeWorldSettings.mobSpawning) this.spawnDragonIfNeeded();
-    this.toastText = this.isHostSession ? this.world.noise.profile.label : `Joined ${this.activeRoomId ? 'Friend World' : ''}`;
+    this.toastText = this.isHostSession ? this.world.noise.profile.label : 'Joined World';
     this.toastTimer = 3.2;
     this.wristHudDirty = true;
 
@@ -1402,9 +1422,9 @@ export class VoxelVREngine {
     this.vrMenu.setScreen('playing');
     this.emitStatus(null);
 
-    if (this.isHostSession && this.currentUserUid && this.activeWorld) {
+    if (this.isHostSession && this.currentUserUid && this.usernameReady && this.activeWorld) {
       this.startHostingActiveWorld();
-    } else if (!this.isHostSession && this.currentUserUid) {
+    } else if (!this.isHostSession && this.currentUserUid && this.usernameReady) {
       void this.voiceChat.start(this.currentUserUid);
     }
     this.syncMenuMultiplayerData();
@@ -1572,6 +1592,7 @@ export class VoxelVREngine {
     }
     try {
       sound.unlock();
+      this.startVoiceCommandListener();
       if (document.pointerLockElement === this.renderer?.domElement) {
         document.exitPointerLock?.();
       }
@@ -6144,16 +6165,19 @@ export class VoxelVREngine {
 
   // ---------- Multiplayer, Friends & Spatial Voice Methods ----------
 
-  setAuthIdentity(uid: string, displayName: string, friendCode: string) {
+  setAuthIdentity(uid: string, displayName: string, friendCode: string, usernameReady = false) {
     this.currentUserUid = uid;
     this.currentDisplayName = displayName;
     this.currentFriendCode = friendCode;
-    if (uid) {
+    this.usernameReady = Boolean(uid && usernameReady);
+    if (uid && this.usernameReady) {
       this.mpClient.setIdentity(uid, displayName, this.friendUids);
       if (this.screen === 'playing' && this.isHostSession && this.activeWorld && !this.inMultiplayerSession) {
         this.startHostingActiveWorld();
       }
     } else {
+      this.mpClient.setIdentity('', 'Steve', []);
+      this.lobbyPlayers = [];
       this.mpClient.leaveRoom();
       this.voiceChat.stop();
       this.clearRemotePlayers();
@@ -6172,7 +6196,7 @@ export class VoxelVREngine {
     this.vrFriendsList = friends;
     this.friendUids = friendUids;
     this.incomingInvites = firestoreInvites;
-    if (this.currentUserUid) {
+    if (this.currentUserUid && this.usernameReady) {
       this.mpClient.syncFriends(friendUids);
     }
     this.syncMenuMultiplayerData();
@@ -6181,7 +6205,7 @@ export class VoxelVREngine {
   toggleVoiceMute() {
     const nextMuted = !this.voiceChat.isMuted();
     this.voiceChat.setMuted(nextMuted);
-    if (!nextMuted && this.currentUserUid && this.inMultiplayerSession && !this.voiceChat.isActive()) {
+    if (!nextMuted && this.currentUserUid && this.usernameReady && this.inMultiplayerSession && !this.voiceChat.isActive()) {
       void this.voiceChat.start(this.currentUserUid);
     }
     this.toastText = nextMuted ? 'Voice Mic Muted' : 'Voice Mic Unmuted';
@@ -6214,7 +6238,7 @@ export class VoxelVREngine {
   }
 
   async inviteFriendToCurrentWorld(friendUid: string) {
-    if (!this.currentUserUid || !this.activeWorld || !this.isHostSession) return;
+    if (!this.currentUserUid || !this.usernameReady || !this.activeWorld || !this.isHostSession) return;
     if (!this.inMultiplayerSession) {
       this.startHostingActiveWorld();
     }
@@ -6233,7 +6257,12 @@ export class VoxelVREngine {
   }
 
   async joinFriendRoom(roomId: string, inviteId?: string) {
-    if (!this.currentUserUid || !roomId) return;
+    if (!this.currentUserUid || !this.usernameReady || !roomId) {
+      if (this.currentUserUid && !this.usernameReady) {
+        this.emitMultiplayerStatus('Enter a username first before joining a world.');
+      }
+      return;
+    }
     if (inviteId) {
       this.wsInvites = this.wsInvites.filter((i) => i.id !== inviteId);
       void respondToInvite(inviteId, 'accepted').catch(() => {});
@@ -6243,9 +6272,9 @@ export class VoxelVREngine {
       void clearActiveSession();
     }
     this.mpClient.joinRoom(roomId);
-    this.toastText = 'Joining Friend World...';
+    this.toastText = 'Joining World...';
     this.toastTimer = 2.5;
-    this.emitMultiplayerStatus('Connecting to friend world...');
+    this.emitMultiplayerStatus('Connecting to world...');
   }
 
   private async declineWorldInvite(inviteId: string) {
@@ -6256,7 +6285,7 @@ export class VoxelVREngine {
   }
 
   private startHostingActiveWorld() {
-    if (!this.activeWorld || !this.currentUserUid) return;
+    if (!this.activeWorld || !this.currentUserUid || !this.usernameReady) return;
     const roomId = `room_${this.currentUserUid.slice(0, 12)}_${this.activeWorld.id.slice(0, 24)}`;
     this.activeRoomId = roomId;
     this.inMultiplayerSession = true;
@@ -6472,8 +6501,11 @@ export class VoxelVREngine {
   private syncMenuMultiplayerData() {
     this.vrMenu?.setMultiplayerData({
       signedIn: Boolean(this.currentUserUid),
+      usernameReady: this.usernameReady,
+      username: this.currentDisplayName,
       friendCode: this.currentFriendCode,
       friendsList: this.vrFriendsList,
+      lobbyPlayers: this.lobbyPlayers.filter((p) => p.uid !== this.currentUserUid),
       incomingInvites: this.getCombinedInvites(),
       inMultiplayerSession: this.inMultiplayerSession,
       isHost: this.isHostSession,
@@ -6487,6 +6519,7 @@ export class VoxelVREngine {
   private emitMultiplayerStatus(notice: string | null) {
     this.onMpStatusCb?.({
       connected: this.mpConnected,
+      usernameReady: this.usernameReady,
       roomId: this.activeRoomId,
       isHost: this.isHostSession,
       peerCount: this.mpPeerCount,
@@ -6494,6 +6527,7 @@ export class VoxelVREngine {
       voiceMuted: this.voiceChat.isMuted(),
       worldSettings: { ...this.activeWorldSettings },
       wsInvites: [...this.wsInvites],
+      lobbyPlayers: [...this.lobbyPlayers],
       notice,
     });
   }
@@ -6522,6 +6556,7 @@ export class VoxelVREngine {
   enterFlatPlay(preferred?: FlatControlMode) {
     if (this.xrSession) return;
     sound.unlock();
+    this.startVoiceCommandListener();
     if (preferred) {
       this.flatSetControlMode(preferred);
     }
@@ -7085,6 +7120,12 @@ export class VoxelVREngine {
     }
     this.mpClient.dispose();
     this.voiceChat.stop();
+    try {
+      this.speechRec?.abort?.();
+    } catch {
+      // ignore
+    }
+    this.speechRec = null;
     this.clearRemotePlayers();
     this.stopPreviewLoop();
     this.renderer.setAnimationLoop(null);

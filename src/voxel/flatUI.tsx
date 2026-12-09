@@ -18,6 +18,7 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { FlatControlMode, FlatHudSnapshot, VoxelVREngine } from './engine';
@@ -29,6 +30,7 @@ import {
   ITEMS,
   InventorySlot,
   ItemId,
+  LobbyPlayerInfo,
   RECIPES,
   SMELT_RECIPES,
   resolveMinecraftSeed,
@@ -40,6 +42,8 @@ interface FlatGameOverlayProps {
   isHostMultiplayer: boolean;
   peerCount: number;
   inMultiplayer: boolean;
+  activePlayers?: LobbyPlayerInfo[];
+  onJoinRoom?: (roomId: string) => void;
 }
 
 function PixelBar({
@@ -177,6 +181,8 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
   isHostMultiplayer,
   peerCount,
   inMultiplayer,
+  activePlayers = [],
+  onJoinRoom,
 }) => {
   const [newName, setNewName] = useState('New Survival World');
   const [newSeed, setNewSeed] = useState('');
@@ -494,6 +500,39 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
           </div>
 
           <div className="mt-4 flex-1 overflow-y-auto space-y-2.5 pr-1">
+            {activePlayers.some((p) => p.roomId && p.access !== 'invite' && p.access !== 'private') && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                  <Users className="w-4 h-4" />
+                  <span>Players Playing Now</span>
+                </div>
+                {activePlayers
+                  .filter((p) => p.roomId && p.access !== 'invite' && p.access !== 'private')
+                  .map((p) => (
+                    <div
+                      key={p.uid}
+                      className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#121822] border border-white/10"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-stone-100 truncate">
+                          {p.displayName} · {p.worldName || 'Multiplayer World'}
+                        </div>
+                        <div className="text-[11px] text-stone-400 capitalize">
+                          {p.mode || 'survival'} · {p.playerCount || 1}/{p.maxPlayers || 8} players
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onJoinRoom?.(p.roomId!)}
+                        className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-bold cursor-pointer"
+                      >
+                        Join
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )}
+
             {snap.savedWorlds.length === 0 ? (
               <div className="py-12 text-center border border-dashed border-white/12 rounded-xl bg-[#141a24]/60">
                 <p className="text-sm font-medium text-stone-200">No worlds created yet</p>
