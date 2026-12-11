@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { FlatControlMode, FlatHudSnapshot, VoxelVREngine } from './engine';
+import { ALL_MOB_LIST, MobCategory, MobType } from './mobs';
 import {
   CREATIVE_PALETTE,
   DEFAULT_WORLD_SETTINGS,
@@ -192,6 +193,12 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
   const [newRules, setNewRules] = useState({ ...DEFAULT_WORLD_SETTINGS });
   const [creativeSearch, setCreativeSearch] = useState('');
   const [creativePage, setCreativePage] = useState(0);
+  const [creativeTab, setCreativeTab] = useState<'items' | 'mobs'>('items');
+  const [mobCatFilter, setMobCatFilter] = useState<'all' | MobCategory>('all');
+  const [pauseMobSearch, setPauseMobSearch] = useState('');
+  const [pauseMobCat, setPauseMobCat] = useState<'all' | MobCategory>('all');
+  const [pauseMobDrawerOpen, setPauseMobDrawerOpen] = useState(false);
+  const [lastSummonedMob, setLastSummonedMob] = useState<string | null>(null);
   const [joyKnob, setJoyKnob] = useState<{ x: number; y: number; active: boolean }>({ x: 0, y: 0, active: false });
 
   const keysRef = useRef<Set<string>>(new Set());
@@ -337,6 +344,24 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
     return CREATIVE_PALETTE.filter((id) => (ITEMS[id]?.name || '').toLowerCase().includes(q));
   }, [creativeSearch]);
 
+  const filteredMobs = useMemo(() => {
+    const q = creativeSearch.trim().toLowerCase();
+    return ALL_MOB_LIST.filter((m) => {
+      if (mobCatFilter !== 'all' && m.category !== mobCatFilter) return false;
+      if (q && !m.label.toLowerCase().includes(q) && !m.id.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [creativeSearch, mobCatFilter]);
+
+  const filteredPauseMobs = useMemo(() => {
+    const q = pauseMobSearch.trim().toLowerCase();
+    return ALL_MOB_LIST.filter((m) => {
+      if (pauseMobCat !== 'all' && m.category !== pauseMobCat) return false;
+      if (q && !m.label.toLowerCase().includes(q) && !m.id.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [pauseMobSearch, pauseMobCat]);
+
   const creativePerPage = 28;
   const maxCreativePage = Math.max(0, Math.ceil(filteredCreative.length / creativePerPage) - 1);
   const clampedCreativePage = Math.min(creativePage, maxCreativePage);
@@ -344,6 +369,11 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
     clampedCreativePage * creativePerPage,
     (clampedCreativePage + 1) * creativePerPage
   );
+
+  const handleSummonMob = (mobId: MobType, label: string) => {
+    engine.flatSummonMob(mobId);
+    setLastSummonedMob(label);
+  };
 
   // Viewport Mouse & Touch Handlers on the Playfield Layer
   const handleViewportMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -353,7 +383,7 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
     if (!snap.pointerLocked) {
       const canvas = engine.getCanvasElement();
       try {
-        canvas.requestPointerLock?.();
+        canvas?.requestPointerLock?.();
       } catch {
         // sandboxed iframe fallback uses drag look automatically
       }
@@ -642,7 +672,7 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-stone-300 mb-1.5">
-                Seed (optional · try notch, diamond, cherry, snowy, or numbers)
+                Seed (optional · try cherry, mushroom, desert, glacier, or numbers)
               </label>
               <input
                 type="text"
@@ -733,7 +763,9 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
             <button
               type="button"
               onClick={() => {
-                const resolved = resolveMinecraftSeed(newSeed.trim());
+                const rawInput =
+                  newSeed.trim() || String(Math.floor(100000000 + Math.random() * 899999999));
+                const resolved = resolveMinecraftSeed(rawInput);
                 engine.flatCreateWorld({
                   name: newName.trim() || 'My World',
                   seedRaw: resolved.seedRaw,
@@ -906,6 +938,89 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {inWorld && (
+              <div className="pt-2 border-t border-white/10 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-stone-200">Mob Spawner (All {ALL_MOB_LIST.length} Java Mobs)</div>
+                    <div className="text-[11px] text-stone-400">Summon passive, neutral, hostile, boss, or secret command mobs ahead of you</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPauseMobDrawerOpen((v) => !v)}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-stone-950 font-bold text-xs cursor-pointer shrink-0"
+                  >
+                    {pauseMobDrawerOpen ? 'Hide List' : 'Open Spawner'}
+                  </button>
+                </div>
+
+                {pauseMobDrawerOpen && (
+                  <div className="p-3 rounded-xl bg-[#161c27] border border-white/10 space-y-2.5">
+                    {lastSummonedMob && (
+                      <div className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+                        Summoned {lastSummonedMob} ahead of you
+                      </div>
+                    )}
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={pauseMobSearch}
+                        onChange={(e) => setPauseMobSearch(e.target.value)}
+                        placeholder="Search any of the 91 mobs..."
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#10141c] border border-white/12 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-emerald-400"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {(['all', 'passive', 'neutral', 'hostile', 'utility', 'boss', 'secret'] as const).map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setPauseMobCat(cat)}
+                          className={`px-2 py-1 rounded-md text-[11px] font-semibold capitalize cursor-pointer ${
+                            pauseMobCat === cat
+                              ? 'bg-emerald-500 text-stone-950 font-bold'
+                              : 'bg-[#10141c] text-stone-300 border border-white/10 hover:bg-[#1e2636]'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                      {filteredPauseMobs.map((mob) => (
+                        <button
+                          key={mob.id}
+                          type="button"
+                          onClick={() => handleSummonMob(mob.id, mob.label)}
+                          className="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg bg-[#10141c] hover:bg-[#1d2738] border border-white/10 hover:border-emerald-400/45 text-left cursor-pointer"
+                        >
+                          <span className="text-[11px] font-medium text-stone-100 truncate">{mob.label}</span>
+                          <span
+                            className={`text-[9px] font-bold uppercase shrink-0 ${
+                              mob.category === 'boss'
+                                ? 'text-rose-400'
+                                : mob.category === 'secret'
+                                ? 'text-purple-400'
+                                : mob.category === 'hostile'
+                                ? 'text-amber-400'
+                                : mob.category === 'neutral'
+                                ? 'text-sky-400'
+                                : mob.category === 'utility'
+                                ? 'text-cyan-300'
+                                : 'text-emerald-400'
+                            }`}
+                          >
+                            {mob.category}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1297,12 +1412,39 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
                   <div>
-                    <h2 className="font-display text-xl font-bold text-sky-300">Creative Block &amp; Item Palette</h2>
+                    <h2 className="font-display text-xl font-bold text-sky-300">
+                      {creativeTab === 'items' ? 'Creative Block & Item Palette' : `Mob Summoner (All ${ALL_MOB_LIST.length} Java Mobs)`}
+                    </h2>
                     <p className="text-xs text-stone-400">
-                      Click any block or weapon to equip to selected hotbar slot · Press F to toggle flight
+                      {creativeTab === 'items'
+                        ? 'Click any block or weapon to equip to selected hotbar slot · Press F to toggle flight'
+                        : 'Click any mob to summon it 4 blocks ahead of you · Includes 1.21+ & secret command mobs'}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    <div className="flex rounded-xl bg-[#161c27] p-1 border border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCreativeTab('items');
+                          setCreativePage(0);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                          creativeTab === 'items' ? 'bg-sky-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                        }`}
+                      >
+                        Blocks &amp; Items
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCreativeTab('mobs')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                          creativeTab === 'mobs' ? 'bg-emerald-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                        }`}
+                      >
+                        Mobs ({ALL_MOB_LIST.length})
+                      </button>
+                    </div>
                     <ItemSlotBox
                       engine={engine}
                       slot={snap.armorSlots[4]}
@@ -1331,58 +1473,118 @@ export const FlatGameOverlay: React.FC<FlatGameOverlayProps> = ({
                         setCreativeSearch(e.target.value);
                         setCreativePage(0);
                       }}
-                      placeholder="Search blocks, tools, weapons..."
+                      placeholder={
+                        creativeTab === 'items' ? 'Search blocks, tools, weapons...' : 'Search all 91 mobs (e.g. giant, illusioner, nautilus)...'
+                      }
                       className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#161c27] border border-white/12 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-sky-400"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-stone-300">
-                    <button
-                      type="button"
-                      disabled={clampedCreativePage <= 0}
-                      onClick={() => setCreativePage((p) => Math.max(0, p - 1))}
-                      className="p-2 rounded-lg bg-[#1b2230] disabled:opacity-40 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="px-2 font-mono tabular-nums">
-                      {clampedCreativePage + 1} / {maxCreativePage + 1}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={clampedCreativePage >= maxCreativePage}
-                      onClick={() => setCreativePage((p) => Math.min(maxCreativePage, p + 1))}
-                      className="p-2 rounded-lg bg-[#1b2230] disabled:opacity-40 cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {creativeTab === 'items' ? (
+                    <div className="flex items-center gap-1.5 text-xs text-stone-300">
+                      <button
+                        type="button"
+                        disabled={clampedCreativePage <= 0}
+                        onClick={() => setCreativePage((p) => Math.max(0, p - 1))}
+                        className="p-2 rounded-lg bg-[#1b2230] disabled:opacity-40 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="px-2 font-mono tabular-nums">
+                        {clampedCreativePage + 1} / {maxCreativePage + 1}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={clampedCreativePage >= maxCreativePage}
+                        onClick={() => setCreativePage((p) => Math.min(maxCreativePage, p + 1))}
+                        className="p-2 rounded-lg bg-[#1b2230] disabled:opacity-40 cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {(['all', 'passive', 'neutral', 'hostile', 'utility', 'boss', 'secret'] as const).map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setMobCatFilter(cat)}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
+                            mobCatFilter === cat
+                              ? 'bg-emerald-500 text-stone-950 font-bold'
+                              : 'bg-[#161c27] text-stone-300 border border-white/10 hover:bg-[#1e2636]'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                  {visibleCreative.map((itemId) => {
-                    const icon = engine.getItemIconUrl(itemId);
-                    const name = ITEMS[itemId]?.name || '';
-                    return (
-                      <button
-                        key={itemId}
-                        type="button"
-                        onClick={() => engine.flatEquipCreativeItem(itemId)}
-                        className="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-[#161c27] hover:bg-[#1f293b] border border-white/10 hover:border-sky-400/50 transition-colors cursor-pointer"
-                      >
-                        {icon && (
-                          <img
-                            src={icon}
-                            alt={name}
-                            referrerPolicy="no-referrer"
-                            className="w-9 h-9 object-contain"
-                            style={{ imageRendering: 'pixelated' }}
-                          />
-                        )}
-                        <span className="text-[11px] text-stone-200 truncate w-full text-center">{name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {creativeTab === 'items' ? (
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    {visibleCreative.map((itemId) => {
+                      const icon = engine.getItemIconUrl(itemId);
+                      const name = ITEMS[itemId]?.name || '';
+                      return (
+                        <button
+                          key={itemId}
+                          type="button"
+                          onClick={() => engine.flatEquipCreativeItem(itemId)}
+                          className="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-[#161c27] hover:bg-[#1f293b] border border-white/10 hover:border-sky-400/50 transition-colors cursor-pointer"
+                        >
+                          {icon && (
+                            <img
+                              src={icon}
+                              alt={name}
+                              referrerPolicy="no-referrer"
+                              className="w-9 h-9 object-contain"
+                              style={{ imageRendering: 'pixelated' }}
+                            />
+                          )}
+                          <span className="text-[11px] text-stone-200 truncate w-full text-center">{name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {lastSummonedMob && (
+                      <div className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+                        Summoned {lastSummonedMob} ahead of you!
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-80 overflow-y-auto pr-1">
+                      {filteredMobs.map((mob) => (
+                        <button
+                          key={mob.id}
+                          type="button"
+                          onClick={() => handleSummonMob(mob.id, mob.label)}
+                          className="flex flex-col items-start gap-1 p-2.5 rounded-xl bg-[#161c27] hover:bg-[#1f293b] border border-white/10 hover:border-emerald-400/55 transition-colors text-left cursor-pointer"
+                        >
+                          <span className="text-xs font-semibold text-stone-100 truncate w-full">{mob.label}</span>
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-wide ${
+                              mob.category === 'boss'
+                                ? 'text-rose-400'
+                                : mob.category === 'secret'
+                                ? 'text-purple-400'
+                                : mob.category === 'hostile'
+                                ? 'text-amber-400'
+                                : mob.category === 'neutral'
+                                ? 'text-sky-400'
+                                : mob.category === 'utility'
+                                ? 'text-cyan-300'
+                                : 'text-emerald-400'
+                            }`}
+                          >
+                            {mob.category}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-center gap-1.5">
                   {snap.hotbar.map((sl, idx) => (

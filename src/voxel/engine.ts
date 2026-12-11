@@ -11,7 +11,7 @@ import {
   sendWorldInvite,
 } from './firebaseSaves';
 import { onItemModelsReady, preloadItemAndMobModels } from './itemModels';
-import { MobEntity, MobManager } from './mobs';
+import { MobEntity, MobManager, MobType } from './mobs';
 import {
   MultiplayerClient,
   PlayerPosePacket,
@@ -53,12 +53,23 @@ import {
   matchCraftingGrid,
   resolveMinecraftSeed,
 } from './types';
+import {
+  FLAT_CTRL_KEY,
+  HEIGHT_OFFSET_KEY,
+  SETTINGS_KEY,
+  hydrateFromIndexedDB,
+  loadDeletedWorldMapSync,
+  loadWorldsSync,
+  persistFlatControlModeEverywhere,
+  persistHeightOffsetEverywhere,
+  persistSettingsEverywhere,
+  persistWorldsEverywhere,
+  requestPersistentBrowserStorage,
+  saveDeletedWorldMap,
+} from './saveStorage';
 import { CreateDraft, VRFriendEntry, VRMenuSystem } from './vrui';
 import { H, SEA, VoxelWorld } from './world';
 
-const WORLDS_KEY = 'voxelcraft_vr_worlds_v1';
-const SETTINGS_KEY = 'voxelcraft_vr_settings_v1';
-const HEIGHT_OFFSET_KEY = 'voxelcraft_vr_height_v1';
 const CLOUD_AUTOSAVE_MS = 20000;
 
 const BOARD_W = 640;
@@ -177,7 +188,7 @@ export interface MultiplayerStatusState {
 
 export class VoxelVREngine {
   private container: HTMLElement;
-  private renderer!: THREE.WebGLRenderer;
+  private renderer: THREE.WebGLRenderer | null = null;
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private rig!: THREE.Group;
@@ -261,6 +272,7 @@ export class VoxelVREngine {
   private screen: VRScreen = 'title';
   private settings: GameSettings = { snapAngle: 45, sfxVolume: 1.0, renderDistance: 4, armRunMode: 'auto' };
   private savedWorlds: SavedWorldData[] = [];
+  private deletedWorldMap: Record<string, number> = {};
   private activeWorld: SavedWorldData | null = null;
   private pendingSpawnPos: { x: number; y: number | null; z: number } = { x: 8.5, y: null, z: 8.5 };
   private lastCloudWorldSyncAt = 0;
@@ -454,11 +466,13 @@ export class VoxelVREngine {
     this.onFlatSnapCb = callbacks.onFlatSnapshot;
 
     this.initMultiplayerSystems();
+    requestPersistentBrowserStorage();
+    this.deletedWorldMap = loadDeletedWorldMapSync();
     this.loadSettings();
     this.loadHeightOffset();
     this.loadWorlds();
     try {
-      const cm = localStorage.getItem('voxelcraft_flat_ctrl_v1');
+      const cm = localStorage.getItem(FLAT_CTRL_KEY);
       if (cm === 'auto' || cm === 'desktop' || cm === 'mobile' || cm === 'controller') {
         this.flatControlMode = cm;
       }
@@ -475,7 +489,11 @@ export class VoxelVREngine {
     this.enterTitlePanorama();
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('pagehide', this.handlePageHide);
+    window.addEventListener('beforeunload', this.handlePageHide);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    void this.hydratePersistentSaves();
     this.checkVR();
     this.emitStatus(null);
     this.emitMultiplayerStatus(null);
@@ -638,15 +656,12 @@ export class VoxelVREngine {
     });
   }
 
-  private detectSoftwareGl(): boolean {
+  private detectRendererIsSoftwareGl(gl: WebGLRenderingContext | WebGL2RenderingContext | null): boolean {
+    if (!gl) return true;
     try {
-      const probe = document.createElement('canvas');
-      const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-      if (!gl) return true;
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
       const gpu = String(gl.getParameter(param) || '');
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
       return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
     } catch {
       return false;
@@ -670,11 +685,7 @@ export class VoxelVREngine {
   }
 
   private saveSettings() {
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
-    } catch {
-      // ignore
-    }
+    persistSettingsEverywhere(this.settings);
     void saveCloudSettings(this.settings).catch((err) => {
       console.error('Failed to sync settings to Firebase:', err);
     });
@@ -695,36 +706,126 @@ export class VoxelVREngine {
   }
 
   private saveHeightOffset() {
-    try {
-      localStorage.setItem(HEIGHT_OFFSET_KEY, String(this.playerHeightOffset));
-    } catch {
-      // ignore
-    }
+    persistHeightOffsetEverywhere(this.playerHeightOffset);
   }
 
   private loadWorlds() {
-    try {
-      const raw = localStorage.getItem(WORLDS_KEY);
-      if (raw) {
-        const list = JSON.parse(raw);
-        if (Array.isArray(list)) {
-          this.savedWorlds = list;
-          return;
-        }
-      }
-    } catch {
-      // ignore
-    }
-    this.savedWorlds = [];
+    this.savedWorlds = loadWorldsSync();
   }
 
   private persistWorlds() {
-    try {
-      localStorage.setItem(WORLDS_KEY, JSON.stringify(this.savedWorlds));
-    } catch {
-      // ignore
-    }
+    persistWorldsEverywhere(this.savedWorlds);
     this.onWorldsCountCb?.(this.savedWorlds.length);
+  }
+
+  private async hydratePersistentSaves() {
+    const hydrated = await hydrateFromIndexedDB();
+    if (!hydrated || this.disposed) return;
+
+    let deletedChanged = false;
+    for (const [id, ts] of Object.entries(hydrated.deletedMap || {})) {
+      if (typeof ts === 'number' && ts > (this.deletedWorldMap[id] || 0)) {
+        this.deletedWorldMap[id] = ts;
+        deletedChanged = true;
+      }
+    }
+    if (deletedChanged) {
+      saveDeletedWorldMap(this.deletedWorldMap);
+    }
+
+    const mergedMap = new Map<string, SavedWorldData>();
+    for (const w of this.savedWorlds) {
+      if ((this.deletedWorldMap[w.id] || 0) >= (w.lastPlayed || 0)) continue;
+      mergedMap.set(w.id, w);
+    }
+
+    let worldsChanged = false;
+    const recoveredForCloud: SavedWorldData[] = [];
+    for (const hw of hydrated.worlds) {
+      if (!hw || !hw.id) continue;
+      if ((this.deletedWorldMap[hw.id] || 0) >= (hw.lastPlayed || 0)) continue;
+      const existing = mergedMap.get(hw.id);
+      if (!existing) {
+        mergedMap.set(hw.id, hw);
+        worldsChanged = true;
+        recoveredForCloud.push(hw);
+      } else if ((hw.lastPlayed || 0) > (existing.lastPlayed || 0)) {
+        mergedMap.set(hw.id, hw);
+        worldsChanged = true;
+        recoveredForCloud.push(hw);
+      }
+    }
+
+    if (worldsChanged) {
+      this.savedWorlds = Array.from(mergedMap.values()).sort(
+        (a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)
+      );
+      this.persistWorlds();
+      this.vrMenu?.setWorlds(this.savedWorlds);
+      this.emitFlatSnapshot(true);
+      if (this.currentUserUid) {
+        for (const w of recoveredForCloud) {
+          void saveCloudWorld({ ...w }).catch(() => {});
+        }
+      }
+    } else if (this.savedWorlds.length > 0 && hydrated.worlds.length === 0) {
+      persistWorldsEverywhere(this.savedWorlds);
+    }
+
+    if (hydrated.settings) {
+      let hasLocalSettings = false;
+      try {
+        hasLocalSettings = Boolean(localStorage.getItem(SETTINGS_KEY));
+      } catch {
+        // ignore
+      }
+      if (!hasLocalSettings) {
+        if (typeof hydrated.settings.snapAngle === 'number') this.settings.snapAngle = hydrated.settings.snapAngle;
+        if (typeof hydrated.settings.sfxVolume === 'number') this.settings.sfxVolume = hydrated.settings.sfxVolume;
+        if (typeof hydrated.settings.renderDistance === 'number') {
+          this.settings.renderDistance = hydrated.settings.renderDistance;
+        }
+        if (hydrated.settings.armRunMode === 'auto' || hydrated.settings.armRunMode === 'hands_only') {
+          this.settings.armRunMode = hydrated.settings.armRunMode;
+        }
+        sound.volume = this.settings.sfxVolume;
+        this.world?.setRenderRadius(this.settings.renderDistance);
+        this.vrMenu?.setSettings(this.settings);
+        persistSettingsEverywhere(this.settings);
+      }
+    }
+
+    if (typeof hydrated.heightOffset === 'number' && Number.isFinite(hydrated.heightOffset)) {
+      let hasLocalHeight = false;
+      try {
+        hasLocalHeight = localStorage.getItem(HEIGHT_OFFSET_KEY) !== null;
+      } catch {
+        // ignore
+      }
+      if (!hasLocalHeight) {
+        this.playerHeightOffset = THREE.MathUtils.clamp(hydrated.heightOffset, -0.85, 0.95);
+        this.vrMenu?.setHeightOffset(this.playerHeightOffset);
+        persistHeightOffsetEverywhere(this.playerHeightOffset);
+      }
+    }
+
+    if (hydrated.flatControlMode) {
+      const cm = hydrated.flatControlMode;
+      if (cm === 'auto' || cm === 'desktop' || cm === 'mobile' || cm === 'controller') {
+        let hasLocalFlat = false;
+        try {
+          hasLocalFlat = Boolean(localStorage.getItem(FLAT_CTRL_KEY));
+        } catch {
+          // ignore
+        }
+        if (!hasLocalFlat) {
+          this.flatControlMode = cm;
+          if (cm !== 'auto') this.flatActiveHint = cm;
+          persistFlatControlModeEverywhere(cm);
+          this.emitFlatSnapshot(true);
+        }
+      }
+    }
   }
 
   getSettings(): GameSettings {
@@ -739,12 +840,14 @@ export class VoxelVREngine {
     const cloudMap = new Map<string, SavedWorldData>();
 
     for (const cw of cloudWorlds) {
+      if ((this.deletedWorldMap[cw.id] || 0) >= (cw.lastPlayed || 0)) continue;
       cloudMap.set(cw.id, cw);
       mergedMap.set(cw.id, cw);
     }
 
     const worldsToUpload: SavedWorldData[] = [];
     for (const lw of this.savedWorlds) {
+      if ((this.deletedWorldMap[lw.id] || 0) >= (lw.lastPlayed || 0)) continue;
       const cw = cloudMap.get(lw.id);
       if (!cw) {
         mergedMap.set(lw.id, lw);
@@ -759,30 +862,42 @@ export class VoxelVREngine {
     this.savedWorlds = merged;
     this.persistWorlds();
     this.vrMenu?.setWorlds(this.savedWorlds);
+    this.emitFlatSnapshot(true);
 
     if (cloudSettings) {
       this.settings = { ...cloudSettings, armRunMode: this.settings.armRunMode ?? 'auto' };
       sound.volume = this.settings.sfxVolume;
       this.world.setRenderRadius(this.settings.renderDistance);
       this.vrMenu?.setSettings(this.settings);
-      try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
-      } catch {
-        // ignore
-      }
+      persistSettingsEverywhere(this.settings);
     }
 
     return { worldsToUpload, mergedCount: this.savedWorlds.length };
   }
 
   private initRenderer() {
-    this.isSoftwareGl = this.detectSoftwareGl();
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      powerPreference: 'high-performance',
-    });
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        powerPreference: 'high-performance',
+        failIfMajorPerformanceCaveat: false,
+      });
+    } catch {
+      try {
+        this.renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          powerPreference: 'default',
+          failIfMajorPerformanceCaveat: false,
+        });
+      } catch {
+        this.renderer = null;
+        this.onContextLostCb?.(true);
+        return;
+      }
+    }
+    this.isSoftwareGl = this.detectRendererIsSoftwareGl(this.renderer.getContext());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.setPixelRatio(1);
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(
       this.container.clientWidth || window.innerWidth,
       this.container.clientHeight || window.innerHeight
@@ -907,7 +1022,7 @@ export class VoxelVREngine {
       this.foliageMat,
       this.waterMat,
       this.lavaMat,
-      'notch',
+      '42197',
       this.settings.renderDistance
     );
     this.world.onBlockChange = (dim, x, y, z, blockId) => {
@@ -978,6 +1093,8 @@ export class VoxelVREngine {
       onPlayWorld: (w) => this.launchSavedWorld(w),
       onCreateWorld: (draft) => this.createAndLaunchWorld(draft),
       onDeleteWorld: (id) => {
+        this.deletedWorldMap[id] = Date.now();
+        saveDeletedWorldMap(this.deletedWorldMap);
         this.savedWorlds = this.savedWorlds.filter((w) => w.id !== id);
         this.persistWorlds();
         this.vrMenu.setWorlds(this.savedWorlds);
@@ -1139,6 +1256,7 @@ export class VoxelVREngine {
     this.laserDot.visible = false;
     this.scene.add(this.laserDot);
 
+    if (!this.renderer) return;
     for (let i = 0; i < 2; i++) {
       const c = this.renderer.xr.getController(i);
       const xrHand = this.renderer.xr.getHand(i);
@@ -1264,7 +1382,7 @@ export class VoxelVREngine {
     this.lastWristRunTier = -1;
 
     this.mobs.clear();
-    this.world.resetSeed('notch', true);
+    this.world.resetSeed('42197', true);
     const sx = this.world.noise.spawnX + 0.5;
     const sz = this.world.noise.spawnZ + 0.5;
     this.world.warmSpawn(sx, sz, 2);
@@ -1453,7 +1571,22 @@ export class VoxelVREngine {
     this.attachFlatHeldRig(this.flatModeActive);
     this.syncHeldVisual();
     if (this.world.dimension === 'end' && this.activeWorldSettings.mobSpawning) this.spawnDragonIfNeeded();
-    this.toastText = this.isHostSession ? this.world.noise.profile.label : 'Joined World';
+    const biomeLabel = this.world.getBiomeAt(sx, sz);
+    const dimBanner =
+      this.world.dimension === 'nether'
+        ? `The Nether · ${biomeLabel}`
+        : this.world.dimension === 'end'
+        ? 'The End'
+        : this.activeWorld?.name
+        ? `${this.activeWorld.name} · ${biomeLabel}`
+        : this.world.noise.profile.label;
+    this.toastText = this.isHostSession
+      ? dimBanner
+      : this.world.dimension === 'nether'
+      ? 'Joined World · The Nether'
+      : this.world.dimension === 'end'
+      ? 'Joined World · The End'
+      : 'Joined World';
     this.toastTimer = 3.2;
     this.wristHudDirty = true;
 
@@ -1536,6 +1669,7 @@ export class VoxelVREngine {
 
   private openPauseMenu() {
     if (this.screen !== 'playing') return;
+    if (this.isHostSession) this.saveCurrentWorld(true);
     this.screen = 'paused';
     this.closeCraftBoard(true);
     this.placeGhost.visible = false;
@@ -1604,12 +1738,28 @@ export class VoxelVREngine {
     this.emitFlatSnapshot(true);
   };
 
+  private handlePageHide = () => {
+    if ((this.screen === 'playing' || this.screen === 'paused') && this.isHostSession) {
+      this.saveCurrentWorld(true);
+    }
+  };
+
+  private handleVisibilityChange = () => {
+    if (
+      document.visibilityState === 'hidden' &&
+      (this.screen === 'playing' || this.screen === 'paused') &&
+      this.isHostSession
+    ) {
+      this.saveCurrentWorld(true);
+    }
+  };
+
   private handleResize = () => {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.renderer?.setSize(w, h);
   };
 
   private async checkVR() {
@@ -1624,6 +1774,11 @@ export class VoxelVREngine {
   }
 
   async enterVR(): Promise<string | null> {
+    if (!this.renderer) {
+      const msg = 'WebGL graphics context is unavailable. Please reload the page.';
+      this.emitStatus(msg);
+      return msg;
+    }
     if (!navigator.xr) {
       const msg = 'WebXR is unavailable here. Open this page in Meta Quest Browser or a WebXR-capable headset.';
       this.emitStatus(msg);
@@ -1683,7 +1838,7 @@ export class VoxelVREngine {
         this.xrSession = null;
         this.isSprinting = false;
         this.vrTrackingGroup.position.y = 0;
-        this.renderer.setAnimationLoop(null);
+        this.renderer?.setAnimationLoop(null);
         this.camera.position.set(0, 1.62, 0);
         this.laserDot.visible = false;
         this.lastTime = performance.now();
@@ -1707,7 +1862,7 @@ export class VoxelVREngine {
   // ---------- Render Loops ----------
 
   private startPreviewLoop() {
-    if (this.disposed || this.xrSession) return;
+    if (this.disposed || this.xrSession || !this.renderer) return;
     if (this.isSoftwareGl) this.frameId = window.setTimeout(this.previewTick, 16);
     else this.frameId = requestAnimationFrame(this.previewTick);
   }
@@ -1718,7 +1873,7 @@ export class VoxelVREngine {
   }
 
   private previewTick = () => {
-    if (this.disposed || this.xrSession) return;
+    if (this.disposed || this.xrSession || !this.renderer) return;
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
@@ -1743,7 +1898,7 @@ export class VoxelVREngine {
   };
 
   private xrFrame = () => {
-    if (this.disposed) return;
+    if (this.disposed || !this.renderer) return;
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
@@ -1754,6 +1909,7 @@ export class VoxelVREngine {
   };
 
   private afterDraw(cb: () => void) {
+    if (!this.renderer) return;
     try {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       if (gl && typeof gl.fenceSync === 'function') {
@@ -1898,6 +2054,7 @@ export class VoxelVREngine {
     const flWorld = Math.hypot(this._v2.x, this._v2.z) || 1;
     this._fwdWorld.set(this._v2.x / flWorld, 0, this._v2.z / flWorld);
     this._fwdLocal.copy(this._fwdWorld).applyAxisAngle(this._upAxis, -this.rig.rotation.y).normalize();
+    sound.setListenerPose(this._v1.x, this._v1.y, this._v1.z, this._fwdWorld.x, this._fwdWorld.z);
 
     for (const k of ['left', 'right'] as const) {
       const c = this.ctr[k];
@@ -2521,6 +2678,7 @@ export class VoxelVREngine {
     const fwdZ = -Math.cos(this.flatYaw);
     const rightX = Math.cos(this.flatYaw);
     const rightZ = -Math.sin(this.flatYaw);
+    sound.setListenerPose(p.x, p.y + 1.4, p.z, fwdX, fwdZ);
 
     const moveX = this.craftBoardOpen ? 0 : fwdX * rawFwd + rightX * rawRight;
     const moveZ = this.craftBoardOpen ? 0 : fwdZ * rawFwd + rightZ * rawRight;
@@ -2904,8 +3062,8 @@ export class VoxelVREngine {
       if (!this.isPlayerBlocked(p.x, p.y, p.z + gz * dt)) p.z += gz * dt;
     }
 
-    if (this.isFlying) {
-      this.vy = jumpPressed ? 4.8 : descendPressed ? -4.8 : 0;
+    if (this.isFlying || mountedMob?.type === 'happy_ghast') {
+      this.vy = jumpPressed ? (mountedMob?.type === 'happy_ghast' ? 5.2 : 4.8) : descendPressed ? -4.8 : 0;
       this.maxFallSpeed = 0;
     } else if (this.vehicleMode === 'boat' && (feetInWater || this.world.isWater(Math.floor(p.x), Math.floor(p.y - 0.1), Math.floor(p.z)))) {
       this.vy = jumpPressed ? 4.2 : 0.4;
@@ -2914,7 +3072,11 @@ export class VoxelVREngine {
       this.vy = jumpPressed || Math.hypot(vx, vz) > 0.35 ? 4.0 : descendPressed ? -3.5 : 0;
       this.maxFallSpeed = 0;
     } else if (feetInWater || underwater) {
-      this.vy = jumpPressed ? 3.8 : Math.max(-2.5, this.vy - 6 * dt);
+      if (mountedMob?.type === 'nautilus' || mountedMob?.type === 'zombie_nautilus') {
+        this.vy = jumpPressed ? 4.8 : descendPressed ? -4.2 : 0.1;
+      } else {
+        this.vy = jumpPressed ? 3.8 : Math.max(-2.5, this.vy - 6 * dt);
+      }
       this.maxFallSpeed = 0;
     } else {
       if (jumpPressed && this.onGround) {
@@ -3051,19 +3213,19 @@ export class VoxelVREngine {
     this.sculkCooldown = Math.max(0, this.sculkCooldown - dt);
     if (horizSpeed > 0.5 && this.sculkCooldown <= 0) {
       const px = Math.floor(p.x), py = Math.floor(p.y), pz = Math.floor(p.z);
-      let foundSculk = false;
-      for (let dy = -2; dy <= 2 && !foundSculk; dy++) {
-        for (let dz = -3; dz <= 3 && !foundSculk; dz++) {
+      let sculkPos: { x: number; y: number; z: number; maxDist: number } | null = null;
+      for (let dy = -2; dy <= 2 && !sculkPos; dy++) {
+        for (let dz = -3; dz <= 3 && !sculkPos; dz++) {
           for (let dx = -3; dx <= 3; dx++) {
             if (this.world.get(px + dx, py + dy, pz + dz) === ItemId.SculkSensor) {
-              foundSculk = true;
+              sculkPos = { x: px + dx + 0.5, y: py + dy + 0.5, z: pz + dz + 0.5, maxDist: 14 };
               break;
             }
           }
         }
       }
-      if (foundSculk) {
-        sound.playSculkClick();
+      if (sculkPos) {
+        sound.playSculkClick(sculkPos);
         this.sculkCooldown = 2.6;
       }
     }
@@ -3075,19 +3237,22 @@ export class VoxelVREngine {
       else if (this.world.dimension === 'nether') sound.playAmbience('nether');
       else {
         const px = Math.floor(p.x), py = Math.floor(p.y), pz = Math.floor(p.z);
-        let nearCamp = false;
-        let nearHive = false;
-        for (let dy = -2; dy <= 3 && !(nearCamp && nearHive); dy++) {
-          for (let dz = -5; dz <= 5 && !(nearCamp && nearHive); dz++) {
+        let campPos: { x: number; y: number; z: number; maxDist: number } | null = null;
+        let hivePos: { x: number; y: number; z: number; maxDist: number } | null = null;
+        for (let dy = -2; dy <= 3 && !(campPos && hivePos); dy++) {
+          for (let dz = -5; dz <= 5 && !(campPos && hivePos); dz++) {
             for (let dx = -5; dx <= 5; dx++) {
               const nb = this.world.get(px + dx, py + dy, pz + dz);
-              if (nb === ItemId.Campfire) nearCamp = true;
-              else if (nb === ItemId.Beehive) nearHive = true;
+              if (nb === ItemId.Campfire && !campPos) {
+                campPos = { x: px + dx + 0.5, y: py + dy + 0.5, z: pz + dz + 0.5, maxDist: 10 };
+              } else if (nb === ItemId.Beehive && !hivePos) {
+                hivePos = { x: px + dx + 0.5, y: py + dy + 0.5, z: pz + dz + 0.5, maxDist: 10 };
+              }
             }
           }
         }
-        if (nearCamp) sound.playAmbience('campfire');
-        else if (nearHive) sound.playAmbience('beehive');
+        if (campPos) sound.playAmbience('campfire', campPos);
+        else if (hivePos) sound.playAmbience('beehive', hivePos);
         else if (p.y < 14) sound.playAmbience('cave');
       }
     }
@@ -3188,7 +3353,7 @@ export class VoxelVREngine {
       },
       (bx, by, bz) => {
         if (this.world.get(bx, by, bz) === ItemId.TargetBlock) {
-          sound.playNote(12);
+          sound.playNote(12, 0, { x: bx + 0.5, y: by + 0.5, z: bz + 0.5, maxDist: 20 });
           this.buzz(R, 0.75, 55);
           this.toastText = 'Bullseye! Target Hit!';
           this.toastTimer = 2.0;
@@ -3357,19 +3522,20 @@ export class VoxelVREngine {
 
   private onMobKilled(mob: MobEntity, xpGain: number) {
     this.xp += xpGain;
+    const mobPos = { x: mob.x, y: mob.y, z: mob.z, maxDist: 48 };
     if (mob.type === 'wither') {
-      sound.playDragonRoar();
+      sound.playDragonRoar(mobPos);
       this.toastText = 'WITHER DEFEATED! Nether Star Dropped!';
       this.toastTimer = 4.2;
       this.saveCurrentWorld(true);
     } else if (mob.type === 'warden') {
-      sound.playWardenSonicBoom();
+      sound.playWardenSonicBoom(mobPos);
       this.toastText = 'WARDEN DEFEATED! Echo Shards & Diamond Dropped!';
       this.toastTimer = 4.2;
       this.saveCurrentWorld(true);
     } else if (mob.type === 'dragon') {
       this.dragonDefeated = true;
-      sound.playDragonRoar();
+      sound.playDragonRoar(mobPos);
       this.toastText = 'ENDER DRAGON DEFEATED! Return Portal Opened';
       this.toastTimer = 5.0;
       // Light return End Portal inside central bedrock fountain
@@ -3458,7 +3624,7 @@ export class VoxelVREngine {
   }
 
   private handleExplosion(ex: number, ey: number, ez: number, radius: number) {
-    sound.playExplosion();
+    sound.playExplosion({ x: ex, y: ey, z: ez, maxDist: 36 });
     this.buzz(this.ctr.left, 1.0, 220);
     this.buzz(this.ctr.right, 1.0, 220);
 
@@ -4201,7 +4367,8 @@ export class VoxelVREngine {
           : targetId === ItemId.EnderChest
           ? 'enderchest'
           : 'chest',
-        true
+        true,
+        { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5 }
       );
       this.buzz(controller, 0.45, 35);
       return true;
@@ -4301,40 +4468,40 @@ export class VoxelVREngine {
       const isCopper = targetId === ItemId.CopperDoorClosed || targetId === ItemId.CopperDoorOpen;
       const opening = targetId === ItemId.OakDoorClosed || targetId === ItemId.CopperDoorClosed;
       this.world.set(hx, hy, hz, isCopper ? (opening ? ItemId.CopperDoorOpen : ItemId.CopperDoorClosed) : opening ? ItemId.OakDoorOpen : ItemId.OakDoorClosed);
-      sound.playDoor('door', opening);
+      sound.playDoor('door', opening, { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5 });
       this.buzz(controller, 0.4, 30);
       return true;
     }
     if (targetId === ItemId.OakTrapdoorClosed || targetId === ItemId.OakTrapdoorOpen) {
       const opening = targetId === ItemId.OakTrapdoorClosed;
       this.world.set(hx, hy, hz, opening ? ItemId.OakTrapdoorOpen : ItemId.OakTrapdoorClosed);
-      sound.playDoor('trapdoor', opening);
+      sound.playDoor('trapdoor', opening, { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5 });
       this.buzz(controller, 0.4, 30);
       return true;
     }
     if (targetId === ItemId.IronDoorClosed || targetId === ItemId.IronDoorOpen) {
       const opening = targetId === ItemId.IronDoorClosed;
       this.world.set(hx, hy, hz, opening ? ItemId.IronDoorOpen : ItemId.IronDoorClosed);
-      sound.playDoor('iron_door', opening);
+      sound.playDoor('iron_door', opening, { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5 });
       this.buzz(controller, 0.45, 35);
       return true;
     }
     if (targetId === ItemId.IronTrapdoorClosed || targetId === ItemId.IronTrapdoorOpen) {
       const opening = targetId === ItemId.IronTrapdoorClosed;
       this.world.set(hx, hy, hz, opening ? ItemId.IronTrapdoorOpen : ItemId.IronTrapdoorClosed);
-      sound.playDoor('iron_trapdoor', opening);
+      sound.playDoor('iron_trapdoor', opening, { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5 });
       this.buzz(controller, 0.45, 35);
       return true;
     }
     if (targetId === ItemId.FenceGateClosed || targetId === ItemId.FenceGateOpen) {
       const opening = targetId === ItemId.FenceGateClosed;
       this.world.set(hx, hy, hz, opening ? ItemId.FenceGateOpen : ItemId.FenceGateClosed);
-      sound.playDoor('fence_gate', opening);
+      sound.playDoor('fence_gate', opening, { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5 });
       this.buzz(controller, 0.4, 30);
       return true;
     }
     if (targetId === ItemId.Bell) {
-      sound.playBell();
+      sound.playBell({ x: hx + 0.5, y: hy + 0.5, z: hz + 0.5, maxDist: 28 });
       this.buzz(controller, 0.65, 50);
       this.toastText = 'Village Bell Rung!';
       this.toastTimer = 1.6;
@@ -4342,7 +4509,7 @@ export class VoxelVREngine {
       return true;
     }
     if (targetId === ItemId.NoteBlock) {
-      sound.playNote(this.notePitch, this.noteInstrument);
+      sound.playNote(this.notePitch, this.noteInstrument, { x: hx + 0.5, y: hy + 0.5, z: hz + 0.5, maxDist: 20 });
       this.notePitch = (this.notePitch + 1) % 16;
       if (this.notePitch === 0) this.noteInstrument = (this.noteInstrument + 1) % 16;
       this.buzz(controller, 0.4, 30);
@@ -4411,7 +4578,7 @@ export class VoxelVREngine {
           } else if (powered && b === ItemId.TNT) {
             this.world.set(x, y, z, ItemId.Air);
             this.mobs.spawnPrimedTNT(x, y, z);
-            sound.playFuse();
+            sound.playFuse({ x: x + 0.5, y: y + 0.5, z: z + 0.5, maxDist: 18 });
           }
         }
       }
@@ -4581,10 +4748,10 @@ export class VoxelVREngine {
     for (const m of this.mobs.mobs) {
       const d = Math.hypot(m.x - this._origin.x, m.y + m.height * 0.5 - this._origin.y, m.z - this._origin.z);
       if (d > 2.9) continue;
-      if (m.type === 'villager') {
+      if (m.type === 'villager' || m.type === 'wandering_trader') {
         this.openCraftBoard('trade', 2);
-        sound.playMobCall('villager');
-        this.toastText = 'Villager Trading Opened!';
+        sound.playMobCall(m.type, { x: m.x, y: m.y + m.height * 0.5, z: m.z });
+        this.toastText = m.type === 'wandering_trader' ? 'Wandering Trader Deals Opened!' : 'Villager Trading Opened!';
         this.toastTimer = 2.0;
         this.wristHudDirty = true;
         return;
@@ -4648,12 +4815,25 @@ export class VoxelVREngine {
         this.wristHudDirty = true;
         return;
       }
-      if (m.type === 'horse' || m.type === 'camel') {
+      if (
+        m.type === 'horse' ||
+        m.type === 'camel' ||
+        m.type === 'donkey' ||
+        m.type === 'mule' ||
+        m.type === 'skeleton_horse' ||
+        m.type === 'zombie_horse' ||
+        m.type === 'happy_ghast' ||
+        m.type === 'strider' ||
+        m.type === 'nautilus' ||
+        m.type === 'zombie_nautilus' ||
+        m.type === 'camel_husk'
+      ) {
+        const mobTitle = m.type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
         if (m.saddled || this.mode === 'creative') {
           this.ridingMobId = m.id;
-          this.toastText = `Riding ${m.type === 'camel' ? 'Camel' : 'Horse'} · Crouch/Shift to Dismount`;
+          this.toastText = `Riding ${mobTitle} · Crouch/Shift to Dismount`;
         } else {
-          this.toastText = 'Use a Saddle to ride Horse/Camel!';
+          this.toastText = `Use a Saddle to ride ${mobTitle}!`;
         }
         this.toastTimer = 2.2;
         this.wristHudDirty = true;
@@ -4888,7 +5068,7 @@ export class VoxelVREngine {
     if (blockId === ItemId.TNT) {
       this.world.set(bx, by, bz, ItemId.Air);
       this.mobs.spawnPrimedTNT(bx, by, bz);
-      sound.playFuse();
+      sound.playFuse({ x: bx + 0.5, y: by + 0.5, z: bz + 0.5, maxDist: 18 });
       this.buzz(controller, 0.7, 60);
       return;
     }
@@ -4934,7 +5114,7 @@ export class VoxelVREngine {
       }
       this.breakBlockAt(coords, controller, isRight);
     } else {
-      sound.playImpact(def.sound, blockId);
+      sound.playImpact(def.sound, blockId, { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 });
       this.buzz(controller, 0.55, 45);
       const stage = Math.min(4, Math.floor(nextProg * 5));
       this.crackMat.map = this.atlas.crackTextures[stage];
@@ -4988,7 +5168,7 @@ export class VoxelVREngine {
     }
 
     this.world.set(bx, by, bz, ItemId.Air);
-    sound.playBreak(def.sound, blockId);
+    sound.playBreak(def.sound, blockId, { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 });
     this.buzz(controller, 0.95, 75);
 
     if (blockId === ItemId.EndCrystalBlock) {
@@ -5115,17 +5295,24 @@ export class VoxelVREngine {
       this.mobs.spawnMob('iron_golem', ax + 0.5, ay - 2, az + 0.5);
       this.toastText = 'Summoned Iron Golem!';
       this.toastTimer = 2.4;
+    } else if (placedId === ItemId.Pumpkin && this.world.get(ax, ay - 1, az) === ItemId.CopperBlock) {
+      this.world.set(ax, ay, az, ItemId.Air);
+      this.world.set(ax, ay - 1, az, ItemId.Air);
+      this.mobs.spawnMob('copper_golem', ax + 0.5, ay - 1, az + 0.5);
+      sound.playMobCall('copper_golem', { x: ax + 0.5, y: ay - 0.5, z: az + 0.5 });
+      this.toastText = 'Summoned Copper Golem!';
+      this.toastTimer = 2.4;
     } else if (placedId === ItemId.WitherSkeletonSkull && this.world.get(ax, ay - 1, az) === ItemId.SoulSand && this.world.get(ax, ay - 2, az) === ItemId.SoulSand) {
       this.world.set(ax, ay, az, ItemId.Air);
       this.world.set(ax, ay - 1, az, ItemId.Air);
       this.world.set(ax, ay - 2, az, ItemId.Air);
       this.mobs.spawnMob('wither', ax + 0.5, ay, az + 0.5);
-      sound.playDragonRoar();
+      sound.playDragonRoar({ x: ax + 0.5, y: ay, z: az + 0.5, maxDist: 48 });
       this.toastText = 'WITHER SUMMONED!';
       this.toastTimer = 4.0;
     }
 
-    sound.playPlace(def.sound, placedId);
+    sound.playPlace(def.sound, placedId, { x: ax + 0.5, y: ay + 0.5, z: az + 0.5 });
     this.heldVR.triggerSwing();
     this.buzz(controller, 0.45, 40);
 
@@ -5284,7 +5471,7 @@ export class VoxelVREngine {
   }
 
   private handleWindBurst(wx: number, wy: number, wz: number, fromPlayer: boolean) {
-    sound.playWindBurst();
+    sound.playWindBurst({ x: wx, y: wy, z: wz, maxDist: 24 });
     for (let i = 0; i < 8; i++) {
       const m = new THREE.Mesh(this.debrisGeo, new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
       m.position.set(wx, wy + 0.2, wz);
@@ -5332,6 +5519,8 @@ export class VoxelVREngine {
     let bestWitherDist = 72;
     let bestWarden: MobEntity | null = null;
     let bestWardenDist = 48;
+    let bestElder: MobEntity | null = null;
+    let bestElderDist = 48;
     for (const m of this.mobs.mobs) {
       if (m.hp <= 0) continue;
       if (m.type === 'wither') {
@@ -5346,6 +5535,12 @@ export class VoxelVREngine {
           bestWardenDist = d;
           bestWarden = m;
         }
+      } else if (m.type === 'elder_guardian') {
+        const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
+        if (d < bestElderDist) {
+          bestElderDist = d;
+          bestElder = m;
+        }
       }
     }
     if (bestWither) {
@@ -5353,6 +5548,9 @@ export class VoxelVREngine {
     }
     if (bestWarden) {
       return { name: 'Warden', hp: Math.ceil(bestWarden.hp), maxHp: 120, color: 'teal' };
+    }
+    if (bestElder) {
+      return { name: 'Elder Guardian', hp: Math.ceil(bestElder.hp), maxHp: 80, color: 'teal' };
     }
     return null;
   }
@@ -7078,8 +7276,8 @@ export class VoxelVREngine {
 
   // ---------- Flat Mode (Desktop, Mobile & Controller) Public API ----------
 
-  getCanvasElement(): HTMLCanvasElement {
-    return this.renderer.domElement;
+  getCanvasElement(): HTMLCanvasElement | null {
+    return this.renderer?.domElement || null;
   }
 
   getItemIconUrl(id: ItemId): string {
@@ -7139,11 +7337,7 @@ export class VoxelVREngine {
     if (mode !== 'auto') {
       this.flatActiveHint = mode;
     }
-    try {
-      localStorage.setItem('voxelcraft_flat_ctrl_v1', mode);
-    } catch {
-      // ignore
-    }
+    persistFlatControlModeEverywhere(mode);
     this.flatHudDirty = true;
     this.emitFlatSnapshot(true);
   }
@@ -7210,6 +7404,8 @@ export class VoxelVREngine {
   }
 
   flatDeleteWorld(worldId: string) {
+    this.deletedWorldMap[worldId] = Date.now();
+    saveDeletedWorldMap(this.deletedWorldMap);
     this.savedWorlds = this.savedWorlds.filter((w) => w.id !== worldId);
     this.persistWorlds();
     this.vrMenu.setWorlds(this.savedWorlds);
@@ -7582,6 +7778,23 @@ export class VoxelVREngine {
     this.emitFlatSnapshot(true);
   }
 
+  flatSummonMob(type: MobType) {
+    if (!this.world || !this.mobs) return;
+    const p = this.rig.position;
+    this.camera.getWorldDirection(this._fwd);
+    const len = Math.hypot(this._fwd.x, this._fwd.z) || 1;
+    const sx = p.x + (this._fwd.x / len) * 4.2;
+    const sz = p.z + (this._fwd.z / len) * 4.2;
+    const sy = Math.max(1, this.world.groundNear(Math.floor(sx), Math.floor(sz), Math.floor(p.y + 4)));
+    this.mobs.spawnMob(type, sx, sy, sz);
+    sound.playMobCall(type, { x: sx, y: sy + 0.6, z: sz });
+    const label = type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    this.toastText = `Summoned ${label}!`;
+    this.toastTimer = 2.4;
+    this.wristHudDirty = true;
+    this.emitFlatSnapshot(true);
+  }
+
   private emitFlatSnapshot(force = false) {
     if (!this.onFlatSnapCb) return;
     if (!force && !this.flatModeActive) return;
@@ -7610,9 +7823,7 @@ export class VoxelVREngine {
 
     const mountedMob = this.ridingMobId !== null ? this.mobs?.mobs.find((m) => m.id === this.ridingMobId) : undefined;
     const ridingLabel = mountedMob
-      ? mountedMob.type === 'camel'
-        ? 'Riding Camel'
-        : 'Riding Horse'
+      ? `Riding ${mountedMob.type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}`
       : this.vehicleMode === 'boat'
       ? 'Sailing Boat'
       : this.vehicleMode === 'minecart'
@@ -7691,14 +7902,20 @@ export class VoxelVREngine {
     this.speechRec = null;
     this.clearRemotePlayers();
     this.stopPreviewLoop();
-    this.renderer.setAnimationLoop(null);
+    this.renderer?.setAnimationLoop(null);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('pagehide', this.handlePageHide);
+    window.removeEventListener('beforeunload', this.handlePageHide);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     this.world.clearAll();
     this.mobs.clear();
-    this.renderer.dispose();
-    if (this.renderer.domElement.parentElement === this.container) {
-      this.container.removeChild(this.renderer.domElement);
+    if (this.renderer) {
+      this.renderer.dispose();
+      if (this.renderer.domElement.parentElement === this.container) {
+        this.container.removeChild(this.renderer.domElement);
+      }
+      this.renderer = null;
     }
   }
 }

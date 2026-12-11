@@ -94,14 +94,17 @@ export class VRMenuSystem {
   private worldPage = 0;
   private confirmDeleteId: string | null = null;
 
-  private draft: CreateDraft = {
-    name: 'Survival Valley',
-    mode: 'survival',
-    difficulty: 'normal',
-    seedRaw: 'notch',
-    seed: resolveMinecraftSeed('notch').numericSeed,
-    worldSettings: { ...DEFAULT_WORLD_SETTINGS },
-  };
+  private draft: CreateDraft = (() => {
+    const initSeedRaw = String(Math.floor(100000000 + Math.random() * 899999999));
+    return {
+      name: 'Survival Valley',
+      mode: 'survival',
+      difficulty: 'normal',
+      seedRaw: initSeedRaw,
+      seed: resolveMinecraftSeed(initSeedRaw).numericSeed,
+      worldSettings: { ...DEFAULT_WORLD_SETTINGS },
+    };
+  })();
 
   private genProgress = 0;
   private settings: GameSettings;
@@ -740,13 +743,13 @@ export class VRMenuSystem {
         72,
         'Create New World',
         () => {
-          const preset = FAMOUS_MC_SEEDS[Math.floor(Math.random() * FAMOUS_MC_SEEDS.length)];
-          const resolved = resolveMinecraftSeed(preset.seedRaw);
+          const rndSeedRaw = String(Math.floor(100000000 + Math.random() * 899999999));
+          const resolved = resolveMinecraftSeed(rndSeedRaw);
           this.draft = {
             name: PRESET_NAMES[Math.floor(Math.random() * PRESET_NAMES.length)],
             mode: 'survival',
             difficulty: 'normal',
-            seedRaw: preset.seedRaw,
+            seedRaw: rndSeedRaw,
             seed: resolved.numericSeed,
             worldSettings: { ...DEFAULT_WORLD_SETTINGS },
           };
@@ -979,7 +982,7 @@ export class VRMenuSystem {
         () => {
           this.keyboardOpen = false;
           this.kbPanel.visible = false;
-          const raw = this.draft.seedRaw.trim() || '42197';
+          const raw = this.draft.seedRaw.trim() || String(Math.floor(100000000 + Math.random() * 899999999));
           const resolved = resolveMinecraftSeed(raw);
           this.callbacks.onCreateWorld({
             ...this.draft,

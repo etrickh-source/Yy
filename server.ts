@@ -18,50 +18,11 @@ const DIST_DIR = path.resolve(__dirname, 'dist');
 const DIST_AUDIO_ROOT = path.resolve(DIST_DIR, 'audio');
 
 const ALLOWED_EXTS = new Set(['.ogg', '.mp3', '.wav', '.m4a', '.aac', '.flac', '.webm', '.opus']);
-const MAX_FILES_PER_BATCH = 200;
-const MAX_SINGLE_FILE_BYTES = 100 * 1024 * 1024;
-const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
 
 interface AudioManifest {
   updatedAt: number | null;
   sfx: string[];
   music: string[];
-}
-
-interface BatchFileInput {
-  path?: unknown;
-  dataBase64?: unknown;
-}
-
-function ensureAudioDirs() {
-  fs.mkdirSync(SFX_ROOT, { recursive: true });
-  fs.mkdirSync(MUSIC_ROOT, { recursive: true });
-}
-
-function sanitizeRelativeAudioPath(rawPath: string): string | null {
-  const normalized = rawPath.replace(/\\/g, '/').replace(/^\/+/, '');
-  const parts = normalized.split('/').filter(Boolean);
-  if (parts.length === 0) return null;
-
-  const cleanParts: string[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const seg = parts[i];
-    if (seg === '.' || seg === '..') return null;
-    if (seg === '__MACOSX' || seg.startsWith('.')) return null;
-    const safeSeg = seg.replace(/[^a-zA-Z0-9._ -]/g, '_').trim();
-    if (!safeSeg || safeSeg === '.' || safeSeg === '..') return null;
-    cleanParts.push(safeSeg);
-  }
-
-  const ext = path.extname(cleanParts[cleanParts.length - 1]).toLowerCase();
-  if (!ALLOWED_EXTS.has(ext)) return null;
-  return cleanParts.join('/');
-}
-
-function resolveConfinedPath(baseDir: string, relPath: string): string | null {
-  const resolved = path.resolve(baseDir, relPath);
-  if (!resolved.startsWith(baseDir + path.sep)) return null;
-  return resolved;
 }
 
 function walkAudioFiles(dir: string, urlPrefix: string): string[] {
@@ -90,227 +51,45 @@ function walkAudioFiles(dir: string, urlPrefix: string): string[] {
   return results;
 }
 
-function rebuildManifest(): AudioManifest {
-  ensureAudioDirs();
+function readManifest(): AudioManifest {
+  for (const candidate of [MANIFEST_PATH, path.resolve(DIST_AUDIO_ROOT, 'manifest.json')]) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const raw = fs.readFileSync(candidate, 'utf8');
+        const parsed = JSON.parse(raw) as Partial<AudioManifest>;
+        if (Array.isArray(parsed.sfx) && Array.isArray(parsed.music) && (parsed.sfx.length > 0 || parsed.music.length > 0)) {
+          return {
+            updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null,
+            sfx: parsed.sfx,
+            music: parsed.music,
+          };
+        }
+      }
+    } catch {
+      // Fallback to directory scan
+    }
+  }
   const sfx = walkAudioFiles(SFX_ROOT, '/audio/sfx');
   const music = walkAudioFiles(MUSIC_ROOT, '/audio/music');
-  const manifest: AudioManifest = {
+  return {
     updatedAt: sfx.length > 0 || music.length > 0 ? Date.now() : null,
     sfx,
     music,
   };
-  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
-  return manifest;
-}
-
-function readManifest(): AudioManifest {
-  try {
-    if (fs.existsSync(MANIFEST_PATH)) {
-      const raw = fs.readFileSync(MANIFEST_PATH, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<AudioManifest>;
-      if (Array.isArray(parsed.sfx) && Array.isArray(parsed.music) && (parsed.sfx.length > 0 || parsed.music.length > 0)) {
-        return {
-          updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null,
-          sfx: parsed.sfx,
-          music: parsed.music,
-        };
-      }
-    }
-  } catch {
-    // Fallback to directory scan
-  }
-  return rebuildManifest();
 }
 
 async function startServer() {
-  ensureAudioDirs();
-  rebuildManifest();
   const app = express();
 
-  app.use(express.json({ limit: '32mb' }));
+  app.use(express.json({ limit: '2mb' }));
 
-  // Explicitly serve /audio from public/audio in both dev and production
-  app.use('/audio', express.static(AUDIO_ROOT, { maxAge: '1h' }));
+  // Serve permanently bundled /audio assets from public/audio (or dist/audio in production)
+  const audioServeDir = fs.existsSync(AUDIO_ROOT) ? AUDIO_ROOT : DIST_AUDIO_ROOT;
+  app.use('/audio', express.static(audioServeDir, { maxAge: '7d' }));
 
   app.get('/api/audio-pack/manifest', (_req, res) => {
     const manifest = readManifest();
     res.json({
-      updatedAt: manifest.updatedAt,
-      sfxCount: manifest.sfx.length,
-      musicCount: manifest.music.length,
-      sfx: manifest.sfx,
-      music: manifest.music,
-    });
-  });
-
-  app.post('/api/audio-pack/reset', (req, res) => {
-    const category = req.body?.category;
-    if (category !== 'sfx' && category !== 'music' && category !== 'all') {
-      res.status(400).json({ error: 'Invalid category' });
-      return;
-    }
-
-    try {
-      if (category === 'sfx' || category === 'all') {
-        fs.rmSync(SFX_ROOT, { recursive: true, force: true });
-        if (fs.existsSync(DIST_AUDIO_ROOT)) {
-          fs.rmSync(path.resolve(DIST_AUDIO_ROOT, 'sfx'), { recursive: true, force: true });
-        }
-      }
-      if (category === 'music' || category === 'all') {
-        fs.rmSync(MUSIC_ROOT, { recursive: true, force: true });
-        if (fs.existsSync(DIST_AUDIO_ROOT)) {
-          fs.rmSync(path.resolve(DIST_AUDIO_ROOT, 'music'), { recursive: true, force: true });
-        }
-      }
-      const manifest = rebuildManifest();
-      res.json({
-        ok: true,
-        sfxCount: manifest.sfx.length,
-        musicCount: manifest.music.length,
-      });
-    } catch {
-      res.status(500).json({ error: 'Failed to clear audio pack' });
-    }
-  });
-
-  app.post('/api/audio-pack/chunk', express.raw({ type: 'application/octet-stream', limit: '4mb' }), (req, res) => {
-    const category = req.header('x-audio-category');
-    const encodedPath = req.header('x-audio-path');
-    const chunkIndex = Number(req.header('x-chunk-index'));
-    const totalChunks = Number(req.header('x-total-chunks'));
-
-    if ((category !== 'sfx' && category !== 'music') || !encodedPath) {
-      res.status(400).json({ error: 'Invalid chunk headers' });
-      return;
-    }
-    if (!Number.isInteger(chunkIndex) || !Number.isInteger(totalChunks) || chunkIndex < 0 || totalChunks < 1 || chunkIndex >= totalChunks || totalChunks > 160) {
-      res.status(400).json({ error: 'Invalid chunk range' });
-      return;
-    }
-
-    let decodedPath = '';
-    try {
-      decodedPath = decodeURIComponent(encodedPath);
-    } catch {
-      res.status(400).json({ error: 'Malformed audio path' });
-      return;
-    }
-
-    const safeRel = sanitizeRelativeAudioPath(decodedPath);
-    if (!safeRel) {
-      res.status(400).json({ error: 'Unsupported audio file path' });
-      return;
-    }
-
-    const baseDir = category === 'sfx' ? SFX_ROOT : MUSIC_ROOT;
-    fs.mkdirSync(baseDir, { recursive: true });
-    const targetPath = resolveConfinedPath(baseDir, safeRel);
-    if (!targetPath) {
-      res.status(400).json({ error: 'Invalid target path' });
-      return;
-    }
-
-    const buf = req.body;
-    if (!Buffer.isBuffer(buf) || buf.length === 0 || buf.length > MAX_CHUNK_BYTES) {
-      res.status(400).json({ error: 'Invalid binary chunk' });
-      return;
-    }
-
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    if (chunkIndex === 0) {
-      fs.writeFileSync(targetPath, buf);
-    } else {
-      const curSize = fs.existsSync(targetPath) ? fs.statSync(targetPath).size : 0;
-      if (curSize + buf.length > MAX_SINGLE_FILE_BYTES) {
-        res.status(413).json({ error: 'Audio file exceeds maximum size' });
-        return;
-      }
-      fs.appendFileSync(targetPath, buf);
-    }
-
-    if (fs.existsSync(DIST_DIR)) {
-      const distBase = path.resolve(DIST_AUDIO_ROOT, category);
-      fs.mkdirSync(distBase, { recursive: true });
-      const distTarget = resolveConfinedPath(distBase, safeRel);
-      if (distTarget) {
-        fs.mkdirSync(path.dirname(distTarget), { recursive: true });
-        if (chunkIndex === 0) fs.writeFileSync(distTarget, buf);
-        else fs.appendFileSync(distTarget, buf);
-      }
-    }
-
-    res.json({ ok: true, bytes: buf.length });
-  });
-
-  app.post('/api/audio-pack/batch', (req, res) => {
-    const category = req.body?.category;
-    const files = req.body?.files;
-    if ((category !== 'sfx' && category !== 'music') || !Array.isArray(files)) {
-      res.status(400).json({ error: 'Invalid audio batch payload' });
-      return;
-    }
-    if (files.length > MAX_FILES_PER_BATCH) {
-      res.status(400).json({ error: 'Too many files in a single batch' });
-      return;
-    }
-
-    const baseDir = category === 'sfx' ? SFX_ROOT : MUSIC_ROOT;
-    fs.mkdirSync(baseDir, { recursive: true });
-
-    let saved = 0;
-    let skipped = 0;
-
-    for (const item of files as BatchFileInput[]) {
-      if (typeof item?.path !== 'string' || typeof item?.dataBase64 !== 'string') {
-        skipped++;
-        continue;
-      }
-      const safeRel = sanitizeRelativeAudioPath(item.path);
-      if (!safeRel) {
-        skipped++;
-        continue;
-      }
-
-      const targetPath = resolveConfinedPath(baseDir, safeRel);
-      if (!targetPath) {
-        skipped++;
-        continue;
-      }
-
-      const buf = Buffer.from(item.dataBase64, 'base64');
-      if (buf.length === 0 || buf.length > MAX_SINGLE_FILE_BYTES) {
-        skipped++;
-        continue;
-      }
-
-      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-      fs.writeFileSync(targetPath, buf);
-
-      // Keep dist/audio in sync if a production build already exists
-      if (fs.existsSync(DIST_DIR)) {
-        const distBase = path.resolve(DIST_AUDIO_ROOT, category);
-        fs.mkdirSync(distBase, { recursive: true });
-        const distTarget = resolveConfinedPath(distBase, safeRel);
-        if (distTarget) {
-          fs.mkdirSync(path.dirname(distTarget), { recursive: true });
-          fs.writeFileSync(distTarget, buf);
-        }
-      }
-      saved++;
-    }
-
-    res.json({ ok: true, saved, skipped });
-  });
-
-  app.post('/api/audio-pack/finalize', (_req, res) => {
-    const manifest = rebuildManifest();
-    if (fs.existsSync(DIST_DIR)) {
-      fs.mkdirSync(DIST_AUDIO_ROOT, { recursive: true });
-      fs.writeFileSync(path.resolve(DIST_AUDIO_ROOT, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
-    }
-    res.json({
-      ok: true,
       updatedAt: manifest.updatedAt,
       sfxCount: manifest.sfx.length,
       musicCount: manifest.music.length,

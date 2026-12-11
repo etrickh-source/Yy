@@ -14,18 +14,13 @@ import {
   Cloud,
   Copy,
   Edit3,
-  FileArchive,
   Gamepad2,
   Loader2,
   LogIn,
   LogOut,
   Mic,
   MicOff,
-  Music,
-  Save,
   Send,
-  Trash2,
-  Upload,
   Users,
   Volume2,
   VolumeX,
@@ -33,17 +28,6 @@ import {
 } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import { sound } from './voxel/audio';
-import {
-  AudioManifestInfo,
-  AudioUploadProgress,
-  buildLocalAudioLoaders,
-  clearAudioPacks,
-  clearBackupPacks,
-  fetchAudioManifest,
-  loadBackupPacks,
-  saveBackupPacks,
-  uploadAudioPacks,
-} from './voxel/audioUpload';
 import { FlatHudSnapshot, MultiplayerStatusState, VRStatusState, VoxelVREngine } from './voxel/engine';
 import { FlatGameOverlay } from './voxel/flatUI';
 import {
@@ -81,12 +65,6 @@ function getPublicShareBaseUrl(): string {
   return SHARED_APP_URL;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function formatFirebaseAuthError(err: unknown): string | null {
   const code =
     err && typeof err === 'object' && 'code' in err && typeof (err as { code?: unknown }).code === 'string'
@@ -121,8 +99,6 @@ function formatFirebaseAuthError(err: unknown): string | null {
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<VoxelVREngine | null>(null);
-  const sfxInputRef = useRef<HTMLInputElement | null>(null);
-  const musicInputRef = useRef<HTMLInputElement | null>(null);
   const pendingUrlParamsRef = useRef<{ joinRoom?: string }>((() => {
     if (typeof window === 'undefined') return {};
     const params = new URLSearchParams(window.location.search);
@@ -170,21 +146,6 @@ export default function App() {
   const [mpFeedback, setMpFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
 
-  const [sfxFiles, setSfxFiles] = useState<File[]>([]);
-  const [musicFiles, setMusicFiles] = useState<File[]>([]);
-  const [manifest, setManifest] = useState<AudioManifestInfo>({
-    updatedAt: null,
-    sfxCount: 0,
-    musicCount: 0,
-    sfx: [],
-    music: [],
-  });
-  const [manifestLoaded, setManifestLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [progress, setProgress] = useState<AudioUploadProgress | null>(null);
-  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
   useEffect(() => {
     let active = true;
     void getRedirectResult(auth).catch((err) => {
@@ -208,7 +169,6 @@ export default function App() {
     const el = mountRef.current;
     if (!el) return;
 
-    let cancelled = false;
     const engine = new VoxelVREngine(el, {
       onStatusChange: (next) => setStatus(next),
       onContextLost: (lost) => setContextLost(lost),
@@ -218,59 +178,7 @@ export default function App() {
     });
     engineRef.current = engine;
 
-    (async () => {
-      const info = await fetchAudioManifest();
-      if (cancelled) return;
-      setManifest(info);
-
-      if (info.sfxCount === 0 && info.musicCount === 0) {
-        const backup = await loadBackupPacks();
-        if (cancelled) return;
-        if (backup.sfxFiles.length > 0 || backup.musicFiles.length > 0) {
-          try {
-            const local = await buildLocalAudioLoaders(backup);
-            if (cancelled) return;
-            sound.setLocalPack(local.manifest.sfx, local.manifest.music, local.loaders);
-            setManifest(local.manifest);
-            setManifestLoaded(true);
-            setUploadNotice(
-              `Loaded ${local.manifest.sfxCount} sound effects and ${local.manifest.musicCount} music tracks from browser backup. Syncing to server...`
-            );
-
-            setSaving(true);
-            try {
-              const restored = await uploadAudioPacks(backup, (p) => {
-                if (!cancelled) setProgress(p);
-              });
-              if (cancelled) return;
-              setManifest(restored);
-              await sound.reloadPack();
-              setUploadNotice(
-                `Restored ${restored.sfxCount} sound effects and ${restored.musicCount} music tracks from browser backup!`
-              );
-            } catch {
-              if (!cancelled) {
-                setUploadNotice(
-                  `Using browser backup: ${local.manifest.sfxCount} sound effects and ${local.manifest.musicCount} music tracks ready.`
-                );
-              }
-            } finally {
-              if (!cancelled) {
-                setSaving(false);
-                setProgress(null);
-              }
-            }
-            return;
-          } catch {
-            // ignore corrupted backup
-          }
-        }
-      }
-      if (!cancelled) setManifestLoaded(true);
-    })();
-
     return () => {
-      cancelled = true;
       engine.dispose();
       engineRef.current = null;
     };
@@ -514,7 +422,9 @@ export default function App() {
   };
 
   const handleToggleMute = () => {
-    sound.muted = !sound.muted;
+    const nextMuted = !sound.muted;
+    sound.muted = nextMuted;
+    if (!nextMuted) sound.unlock();
     setMuted(sound.muted);
   };
 
@@ -587,74 +497,6 @@ export default function App() {
     void respondToInvite(inviteId, 'declined').catch(() => {});
   };
 
-  const handleSavePacks = async () => {
-    if (saving || (sfxFiles.length === 0 && musicFiles.length === 0)) return;
-    setSaving(true);
-    setUploadError(null);
-    setUploadNotice(null);
-    setProgress(null);
-    try {
-      sound.unlock();
-      await saveBackupPacks({ sfxFiles, musicFiles });
-
-      try {
-        const updated = await uploadAudioPacks({ sfxFiles, musicFiles }, (p) => {
-          setProgress(p);
-        });
-        setManifest(updated);
-        await sound.reloadPack();
-        setUploadNotice(
-          `Saved to server & browser backup! ${updated.sfxCount} sound effects and ${updated.musicCount} music tracks loaded.`
-        );
-      } catch (serverErr) {
-        const backup = await loadBackupPacks();
-        if (backup.sfxFiles.length > 0 || backup.musicFiles.length > 0) {
-          const local = await buildLocalAudioLoaders(backup);
-          sound.setLocalPack(local.manifest.sfx, local.manifest.music, local.loaders);
-          setManifest(local.manifest);
-          setUploadNotice(
-            `Saved to browser backup! ${local.manifest.sfxCount} sound effects and ${local.manifest.musicCount} music tracks loaded.`
-          );
-        } else {
-          throw serverErr;
-        }
-      }
-
-      setSfxFiles([]);
-      setMusicFiles([]);
-      if (sfxInputRef.current) sfxInputRef.current.value = '';
-      if (musicInputRef.current) musicInputRef.current.value = '';
-      sound.playClick();
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Failed to upload audio packs.');
-    } finally {
-      setSaving(false);
-      setProgress(null);
-    }
-  };
-
-  const handleClearPacks = async () => {
-    if (saving) return;
-    setSaving(true);
-    setUploadError(null);
-    setUploadNotice(null);
-    try {
-      await clearBackupPacks('all');
-      await clearAudioPacks('all').catch(() => {});
-      const updated = await fetchAudioManifest();
-      setManifest(updated);
-      await sound.reloadPack(true);
-      setUploadNotice('Cleared saved sound and music packs from server and browser.');
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Failed to clear packs.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const progressPct =
-    progress && progress.total > 0 ? Math.min(100, Math.round((progress.current / progress.total) * 100)) : 0;
-  const allAudioReady = manifest.sfxCount > 0 && manifest.musicCount > 0;
   const isJoinedGuestReady = Boolean(mpStatus.roomId && !mpStatus.isHost);
 
   return (
@@ -997,149 +839,6 @@ export default function App() {
                 </div>
               )}
             </div>
-
-            {/* Custom Sound & Music Pack Uploader (hidden permanently once both packs are loaded) */}
-            {manifestLoaded && !allAudioReady && (
-              <div className="mt-6 pt-5 border-t border-white/10">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div>
-                    <h2 className="text-sm font-semibold text-stone-100">Upload Sound &amp; Music Packs (.zip)</h2>
-                    <p className="text-xs text-stone-400">
-                      Add your Sound Pack and Music Pack zip files here, then press Save to store them for the game and VR headset.
-                    </p>
-                  </div>
-                  {(manifest.sfxCount > 0 || manifest.musicCount > 0) && (
-                    <button
-                      type="button"
-                      onClick={handleClearPacks}
-                      disabled={saving}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1b2230] hover:bg-rose-950/70 border border-white/10 text-xs text-stone-300 hover:text-rose-200 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Clear Saved</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Sound Pack Picker */}
-                  <label className="flex flex-col justify-between gap-2 p-3.5 rounded-xl bg-[#181e29] hover:bg-[#1e2634] border border-white/12 cursor-pointer transition-colors">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400">
-                        <FileArchive className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-stone-100">Sound Pack (.zip)</div>
-                        <div className="text-[11px] text-stone-400 truncate">
-                          {sfxFiles.length > 0
-                            ? `${sfxFiles[0].name} (${formatBytes(sfxFiles.reduce((a, f) => a + f.size, 0))})`
-                            : manifest.sfxCount > 0
-                            ? `Saved on server: ${manifest.sfxCount} SFX files`
-                            : 'Choose sound pack zip'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-amber-400">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{sfxFiles.length > 0 ? 'Change Sound Pack' : 'Upload Sound Pack'}</span>
-                    </div>
-                    <input
-                      ref={sfxInputRef}
-                      type="file"
-                      accept=".zip,audio/*"
-                      multiple
-                      disabled={saving}
-                      onChange={(e) => {
-                        const list = e.target.files ? Array.from(e.target.files) : [];
-                        setSfxFiles(list);
-                        setUploadError(null);
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {/* Music Pack Picker */}
-                  <label className="flex flex-col justify-between gap-2 p-3.5 rounded-xl bg-[#181e29] hover:bg-[#1e2634] border border-white/12 cursor-pointer transition-colors">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-400">
-                        <Music className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-stone-100">Music Pack (.zip)</div>
-                        <div className="text-[11px] text-stone-400 truncate">
-                          {musicFiles.length > 0
-                            ? `${musicFiles[0].name} (${formatBytes(musicFiles.reduce((a, f) => a + f.size, 0))})`
-                            : manifest.musicCount > 0
-                            ? `Saved on server: ${manifest.musicCount} tracks`
-                            : 'Choose music pack zip'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{musicFiles.length > 0 ? 'Change Music Pack' : 'Upload Music Pack'}</span>
-                    </div>
-                    <input
-                      ref={musicInputRef}
-                      type="file"
-                      accept=".zip,audio/*"
-                      multiple
-                      disabled={saving}
-                      onChange={(e) => {
-                        const list = e.target.files ? Array.from(e.target.files) : [];
-                        setMusicFiles(list);
-                        setUploadError(null);
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-
-                {/* Progress Bar */}
-                {saving && progress && (
-                  <div className="mt-3 p-3 rounded-xl bg-[#161c26] border border-white/10">
-                    <div className="flex items-center justify-between text-xs text-stone-200 mb-1.5">
-                      <span className="truncate pr-2">
-                        {progress.phase === 'extracting'
-                          ? `Extracting ${progress.category.toUpperCase()} zip...`
-                          : progress.phase === 'finalizing'
-                          ? 'Finalizing audio index...'
-                          : `Saving ${progress.category.toUpperCase()}: ${progress.current} / ${progress.total}`}
-                      </span>
-                      <span className="font-mono text-amber-400">{progressPct}%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-black/40 overflow-hidden">
-                      <div
-                        className="h-full bg-amber-500 transition-all duration-150"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* Save Button & Status Messages */}
-                <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleSavePacks}
-                    disabled={saving || (sfxFiles.length === 0 && musicFiles.length === 0)}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-[#1f2634] disabled:text-stone-500 text-stone-950 font-semibold text-sm transition-colors cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{saving ? 'Saving Packs...' : 'Save Audio Packs'}</span>
-                  </button>
-
-                  {uploadNotice && (
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-400">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>{uploadNotice}</span>
-                    </div>
-                  )}
-
-                  {uploadError && <div className="text-xs text-rose-400">{uploadError}</div>}
-                </div>
-              </div>
-            )}
 
             {/* Controls Guide */}
             <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-stone-400">

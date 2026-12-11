@@ -49,7 +49,161 @@ export type MobType =
   | 'snow_golem'
   | 'camel'
   | 'axolotl'
-  | 'frog';
+  | 'frog'
+  | 'allay'
+  | 'bat'
+  | 'cod'
+  | 'salmon'
+  | 'tropical_fish'
+  | 'pufferfish'
+  | 'squid'
+  | 'glow_squid'
+  | 'tadpole'
+  | 'donkey'
+  | 'mule'
+  | 'ocelot'
+  | 'parrot'
+  | 'sniffer'
+  | 'wandering_trader'
+  | 'skeleton_horse'
+  | 'zombie_horse'
+  | 'happy_ghast'
+  | 'ghastling'
+  | 'strider'
+  | 'copper_golem'
+  | 'cave_spider'
+  | 'dolphin'
+  | 'llama'
+  | 'trader_llama'
+  | 'zombified_piglin'
+  | 'nautilus'
+  | 'bogged'
+  | 'stray'
+  | 'parched'
+  | 'husk'
+  | 'zombie_villager'
+  | 'elder_guardian'
+  | 'endermite'
+  | 'silverfish'
+  | 'evoker'
+  | 'vindicator'
+  | 'ravager'
+  | 'vex'
+  | 'piglin_brute'
+  | 'zoglin'
+  | 'camel_husk'
+  | 'zombie_nautilus'
+  | 'giant'
+  | 'illusioner'
+  | 'killer_bunny';
+
+export type MobCategory = 'passive' | 'neutral' | 'hostile' | 'utility' | 'boss' | 'secret';
+
+export interface MobCatalogEntry {
+  id: MobType;
+  label: string;
+  category: MobCategory;
+}
+
+export const ALL_MOB_LIST: MobCatalogEntry[] = [
+  // Passive (33)
+  { id: 'allay', label: 'Allay', category: 'passive' },
+  { id: 'armadillo', label: 'Armadillo', category: 'passive' },
+  { id: 'axolotl', label: 'Axolotl', category: 'passive' },
+  { id: 'bat', label: 'Bat', category: 'passive' },
+  { id: 'camel', label: 'Camel', category: 'passive' },
+  { id: 'cat', label: 'Cat', category: 'passive' },
+  { id: 'chicken', label: 'Chicken', category: 'passive' },
+  { id: 'cod', label: 'Cod', category: 'passive' },
+  { id: 'cow', label: 'Cow', category: 'passive' },
+  { id: 'donkey', label: 'Donkey', category: 'passive' },
+  { id: 'frog', label: 'Frog', category: 'passive' },
+  { id: 'ghastling', label: 'Ghastling', category: 'passive' },
+  { id: 'glow_squid', label: 'Glow Squid', category: 'passive' },
+  { id: 'happy_ghast', label: 'Happy Ghast', category: 'passive' },
+  { id: 'horse', label: 'Horse', category: 'passive' },
+  { id: 'mooshroom', label: 'Mooshroom', category: 'passive' },
+  { id: 'mule', label: 'Mule', category: 'passive' },
+  { id: 'ocelot', label: 'Ocelot', category: 'passive' },
+  { id: 'parrot', label: 'Parrot', category: 'passive' },
+  { id: 'pig', label: 'Pig', category: 'passive' },
+  { id: 'pufferfish', label: 'Pufferfish', category: 'passive' },
+  { id: 'rabbit', label: 'Rabbit', category: 'passive' },
+  { id: 'salmon', label: 'Salmon', category: 'passive' },
+  { id: 'sheep', label: 'Sheep', category: 'passive' },
+  { id: 'skeleton_horse', label: 'Skeleton Horse', category: 'passive' },
+  { id: 'sniffer', label: 'Sniffer', category: 'passive' },
+  { id: 'squid', label: 'Squid', category: 'passive' },
+  { id: 'strider', label: 'Strider', category: 'passive' },
+  { id: 'tadpole', label: 'Tadpole', category: 'passive' },
+  { id: 'tropical_fish', label: 'Tropical Fish', category: 'passive' },
+  { id: 'turtle', label: 'Turtle', category: 'passive' },
+  { id: 'villager', label: 'Villager', category: 'passive' },
+  { id: 'wandering_trader', label: 'Wandering Trader', category: 'passive' },
+  // Neutral (16)
+  { id: 'bee', label: 'Bee', category: 'neutral' },
+  { id: 'cave_spider', label: 'Cave Spider', category: 'neutral' },
+  { id: 'dolphin', label: 'Dolphin', category: 'neutral' },
+  { id: 'enderman', label: 'Enderman', category: 'neutral' },
+  { id: 'fox', label: 'Fox', category: 'neutral' },
+  { id: 'goat', label: 'Goat', category: 'neutral' },
+  { id: 'iron_golem', label: 'Iron Golem', category: 'neutral' },
+  { id: 'llama', label: 'Llama', category: 'neutral' },
+  { id: 'nautilus', label: 'Nautilus', category: 'neutral' },
+  { id: 'panda', label: 'Panda', category: 'neutral' },
+  { id: 'piglin', label: 'Piglin', category: 'neutral' },
+  { id: 'polar_bear', label: 'Polar Bear', category: 'neutral' },
+  { id: 'spider', label: 'Spider', category: 'neutral' },
+  { id: 'trader_llama', label: 'Trader Llama', category: 'neutral' },
+  { id: 'wolf', label: 'Wolf', category: 'neutral' },
+  { id: 'zombified_piglin', label: 'Zombified Piglin', category: 'neutral' },
+  // Hostile (34)
+  { id: 'blaze', label: 'Blaze', category: 'hostile' },
+  { id: 'bogged', label: 'Bogged', category: 'hostile' },
+  { id: 'breeze', label: 'Breeze', category: 'hostile' },
+  { id: 'camel_husk', label: 'Camel Husk', category: 'hostile' },
+  { id: 'creaking', label: 'Creaking', category: 'hostile' },
+  { id: 'creeper', label: 'Creeper', category: 'hostile' },
+  { id: 'drowned', label: 'Drowned', category: 'hostile' },
+  { id: 'elder_guardian', label: 'Elder Guardian', category: 'hostile' },
+  { id: 'endermite', label: 'Endermite', category: 'hostile' },
+  { id: 'evoker', label: 'Evoker', category: 'hostile' },
+  { id: 'ghast', label: 'Ghast', category: 'hostile' },
+  { id: 'guardian', label: 'Guardian', category: 'hostile' },
+  { id: 'hoglin', label: 'Hoglin', category: 'hostile' },
+  { id: 'husk', label: 'Husk', category: 'hostile' },
+  { id: 'magma_cube', label: 'Magma Cube', category: 'hostile' },
+  { id: 'parched', label: 'Parched', category: 'hostile' },
+  { id: 'phantom', label: 'Phantom', category: 'hostile' },
+  { id: 'piglin_brute', label: 'Piglin Brute', category: 'hostile' },
+  { id: 'pillager', label: 'Pillager', category: 'hostile' },
+  { id: 'ravager', label: 'Ravager', category: 'hostile' },
+  { id: 'shulker', label: 'Shulker', category: 'hostile' },
+  { id: 'silverfish', label: 'Silverfish', category: 'hostile' },
+  { id: 'skeleton', label: 'Skeleton', category: 'hostile' },
+  { id: 'slime', label: 'Slime', category: 'hostile' },
+  { id: 'stray', label: 'Stray', category: 'hostile' },
+  { id: 'vex', label: 'Vex', category: 'hostile' },
+  { id: 'vindicator', label: 'Vindicator', category: 'hostile' },
+  { id: 'warden', label: 'Warden', category: 'hostile' },
+  { id: 'witch', label: 'Witch', category: 'hostile' },
+  { id: 'wither_skeleton', label: 'Wither Skeleton', category: 'hostile' },
+  { id: 'zoglin', label: 'Zoglin', category: 'hostile' },
+  { id: 'zombie', label: 'Zombie', category: 'hostile' },
+  { id: 'zombie_nautilus', label: 'Zombie Nautilus', category: 'hostile' },
+  { id: 'zombie_villager', label: 'Zombie Villager', category: 'hostile' },
+  // Utility (2)
+  { id: 'copper_golem', label: 'Copper Golem', category: 'utility' },
+  { id: 'snow_golem', label: 'Snow Golem', category: 'utility' },
+  // Bosses (2)
+  { id: 'dragon', label: 'Ender Dragon', category: 'boss' },
+  { id: 'wither', label: 'Wither', category: 'boss' },
+  // Secret / Unused (4)
+  { id: 'giant', label: 'Giant (Secret)', category: 'secret' },
+  { id: 'illusioner', label: 'Illusioner (Secret)', category: 'secret' },
+  { id: 'killer_bunny', label: 'Killer Bunny (Secret)', category: 'secret' },
+  { id: 'zombie_horse', label: 'Zombie Horse (Secret)', category: 'secret' },
+];
 
 export interface MobEntity {
   id: number;
@@ -1008,6 +1162,331 @@ export class MobManager {
           x.fillRect(12, 4, 2, 2);
         })
       ),
+
+      // ALLAY & VEX
+      allayBody: glow(makePixelTex([56, 205, 250], 12)),
+      allayFace: glow(
+        makePixelTex([72, 218, 255], 10, (x) => {
+          x.fillStyle = '#ffffff';
+          x.fillRect(3, 5, 3, 5);
+          x.fillRect(10, 5, 3, 5);
+        })
+      ),
+      vexBody: lamb(makePixelTex([148, 172, 198], 14)),
+      vexFace: lamb(
+        makePixelTex([168, 188, 212], 10, (x) => {
+          x.fillStyle = '#dc2626';
+          x.fillRect(3, 6, 3, 2);
+          x.fillRect(10, 6, 3, 2);
+        })
+      ),
+
+      // BAT
+      batBody: lamb(makePixelTex([78, 60, 48], 14)),
+      batFace: lamb(
+        makePixelTex([78, 60, 48], 10, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 6, 2, 2);
+          x.fillRect(11, 6, 2, 2);
+          x.fillStyle = '#ffffff';
+          x.fillRect(5, 11, 1, 2);
+          x.fillRect(10, 11, 1, 2);
+        })
+      ),
+
+      // FISH & AQUATIC
+      codBody: lamb(makePixelTex([185, 146, 102], 14)),
+      codFace: lamb(
+        makePixelTex([185, 146, 102], 10, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 2, 2);
+          x.fillRect(12, 5, 2, 2);
+        })
+      ),
+      salmonBody: lamb(makePixelTex([182, 74, 72], 14)),
+      salmonFace: lamb(
+        makePixelTex([126, 134, 130], 10, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 2, 2);
+          x.fillRect(12, 5, 2, 2);
+        })
+      ),
+      tropicalBody: lamb(
+        makePixelTex([249, 115, 22], 14, (x) => {
+          x.fillStyle = '#f8fafc';
+          x.fillRect(5, 0, 3, 16);
+          x.fillRect(11, 0, 3, 16);
+        })
+      ),
+      pufferBody: lamb(makePixelTex([238, 194, 58], 14)),
+      pufferFace: lamb(
+        makePixelTex([238, 194, 58], 10, (x) => {
+          x.fillStyle = '#fef08a';
+          x.fillRect(0, 10, 16, 6);
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+        })
+      ),
+      squidBody: lamb(makePixelTex([32, 52, 92], 14)),
+      squidFace: lamb(
+        makePixelTex([32, 52, 92], 10, (x) => {
+          x.fillStyle = '#f8fafc';
+          x.fillRect(2, 5, 3, 3);
+          x.fillRect(11, 5, 3, 3);
+          x.fillStyle = '#0f172a';
+          x.fillRect(3, 6, 2, 2);
+          x.fillRect(11, 6, 2, 2);
+        })
+      ),
+      glowSquidBody: glow(
+        makePixelTex([26, 168, 162], 18, (x) => {
+          x.fillStyle = '#67e8f9';
+          x.fillRect(3, 3, 3, 3);
+          x.fillRect(10, 9, 4, 4);
+        })
+      ),
+      glowSquidFace: glow(
+        makePixelTex([26, 168, 162], 12, (x) => {
+          x.fillStyle = '#ecfeff';
+          x.fillRect(2, 5, 3, 3);
+          x.fillRect(11, 5, 3, 3);
+          x.fillStyle = '#083344';
+          x.fillRect(3, 6, 2, 2);
+          x.fillRect(11, 6, 2, 2);
+        })
+      ),
+      tadpoleBody: flat(0x4b3b2c),
+      dolphinBody: lamb(makePixelTex([158, 174, 192], 10)),
+      dolphinFace: lamb(
+        makePixelTex([158, 174, 192], 8, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 6, 2, 2);
+          x.fillRect(12, 6, 2, 2);
+        })
+      ),
+      nautilusShell: lamb(
+        makePixelTex([218, 186, 146], 12, (x) => {
+          x.fillStyle = '#9a3412';
+          x.fillRect(0, 3, 16, 2);
+          x.fillRect(0, 9, 16, 2);
+        })
+      ),
+      zombieNautilusShell: lamb(makePixelTex([96, 128, 86], 14)),
+
+      // EQUIDS & MOUNTS
+      donkeyCoat: lamb(makePixelTex([126, 114, 102], 12)),
+      muleCoat: lamb(makePixelTex([92, 62, 46], 12)),
+      zombieHorseCoat: lamb(makePixelTex([92, 134, 72], 16)),
+      zombieHorseFace: lamb(
+        makePixelTex([92, 134, 72], 14, (x) => {
+          x.fillStyle = '#09090b';
+          x.fillRect(2, 4, 3, 3);
+          x.fillRect(11, 4, 3, 3);
+        })
+      ),
+
+      // OCELOT, PARROT, SNIFFER
+      ocelotFur: lamb(
+        makePixelTex([234, 182, 76], 14, (x) => {
+          x.fillStyle = '#78350f';
+          x.fillRect(2, 3, 3, 2);
+          x.fillRect(9, 7, 3, 3);
+          x.fillRect(4, 12, 3, 2);
+        })
+      ),
+      ocelotFace: lamb(
+        makePixelTex([234, 182, 76], 10, (x) => {
+          x.fillStyle = '#4ade80';
+          x.fillRect(2, 5, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 5, 1, 2);
+          x.fillRect(12, 5, 1, 2);
+        })
+      ),
+      parrotBody: lamb(makePixelTex([220, 38, 38], 12)),
+      parrotWing: lamb(makePixelTex([37, 99, 235], 12)),
+      parrotFace: lamb(
+        makePixelTex([220, 38, 38], 10, (x) => {
+          x.fillStyle = '#ffffff';
+          x.fillRect(2, 4, 3, 3);
+          x.fillRect(11, 4, 3, 3);
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 5, 2, 2);
+          x.fillRect(11, 5, 2, 2);
+        })
+      ),
+      snifferRed: lamb(makePixelTex([142, 46, 42], 14)),
+      snifferMoss: lamb(makePixelTex([86, 138, 62], 18)),
+      snifferFace: lamb(
+        makePixelTex([142, 46, 42], 12, (x) => {
+          x.fillStyle = '#fde047';
+          x.fillRect(4, 7, 8, 5);
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 4, 2, 2);
+          x.fillRect(12, 4, 2, 2);
+        })
+      ),
+
+      // LLAMAS & WANDERING TRADER & CAMEL HUSK
+      llamaCoat: lamb(makePixelTex([224, 206, 178], 14)),
+      llamaFace: lamb(
+        makePixelTex([224, 206, 178], 10, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+        })
+      ),
+      traderCarpet: lamb(
+        makePixelTex([37, 99, 235], 10, (x) => {
+          x.fillStyle = '#facc15';
+          x.fillRect(0, 2, 16, 2);
+          x.fillRect(0, 12, 16, 2);
+        })
+      ),
+      traderRobe: lamb(
+        makePixelTex([30, 64, 175], 12, (x) => {
+          x.fillStyle = '#facc15';
+          x.fillRect(6, 0, 4, 16);
+        })
+      ),
+      camelHuskCoat: lamb(makePixelTex([138, 126, 92], 16)),
+
+      // HAPPY GHAST, GHASTLING, STRIDER, COPPER GOLEM
+      happyGhastBody: lamb(makePixelTex([244, 248, 255], 8)),
+      happyGhastFace: lamb(
+        makePixelTex([244, 248, 255], 6, (x) => {
+          x.fillStyle = '#38bdf8';
+          x.fillRect(1, 3, 14, 4);
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 5, 3, 2);
+          x.fillRect(10, 5, 3, 2);
+          x.fillStyle = '#f472b6';
+          x.fillRect(5, 10, 6, 2);
+        })
+      ),
+      striderSkin: lamb(makePixelTex([176, 52, 68], 14)),
+      striderFace: lamb(
+        makePixelTex([176, 52, 68], 12, (x) => {
+          x.fillStyle = '#cbd5e1';
+          x.fillRect(2, 5, 3, 3);
+          x.fillRect(11, 5, 3, 3);
+        })
+      ),
+      copperBody: lamb(makePixelTex([198, 108, 72], 14)),
+      copperFace: lamb(
+        makePixelTex([198, 108, 72], 10, (x) => {
+          x.fillStyle = '#47d4b4';
+          x.fillRect(3, 5, 3, 2);
+          x.fillRect(10, 5, 3, 2);
+          x.fillStyle = '#7c2d12';
+          x.fillRect(6, 8, 4, 4);
+        })
+      ),
+
+      // CAVE SPIDER & BUGS
+      caveSpiderBody: lamb(makePixelTex([22, 62, 68], 14)),
+      caveSpiderFace: glow(
+        makePixelTex([22, 62, 68], 10, (x) => {
+          x.fillStyle = '#ef4444';
+          x.fillRect(2, 5, 2, 2);
+          x.fillRect(5, 6, 2, 2);
+          x.fillRect(9, 6, 2, 2);
+          x.fillRect(12, 5, 2, 2);
+        })
+      ),
+      endermiteBody: lamb(makePixelTex([58, 36, 72], 14)),
+      silverfishBody: lamb(makePixelTex([142, 148, 156], 16)),
+
+      // ZOMBIFIED PIGLIN, PIGLIN BRUTE, ZOGLIN
+      zPiglinSkin: lamb(
+        makePixelTex([116, 154, 88], 16, (x) => {
+          x.fillStyle = '#f4a2a8';
+          x.fillRect(9, 2, 5, 5);
+        })
+      ),
+      zPiglinFace: lamb(
+        makePixelTex([116, 154, 88], 14, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(2, 5, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+          x.fillStyle = '#f4f4f5';
+          x.fillRect(11, 8, 2, 3);
+        })
+      ),
+      bruteTunic: lamb(makePixelTex([36, 32, 34], 10)),
+      zoglinSkin: lamb(makePixelTex([126, 142, 92], 16)),
+
+      // SKELETON & ZOMBIE VARIANTS
+      boggedBone: lamb(makePixelTex([108, 126, 92], 16)),
+      boggedFace: lamb(
+        makePixelTex([108, 126, 92], 14, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 5, 3, 3);
+          x.fillRect(10, 5, 3, 3);
+          x.fillStyle = '#4d7c0f';
+          x.fillRect(2, 0, 5, 3);
+        })
+      ),
+      strayBone: lamb(makePixelTex([116, 152, 166], 14)),
+      strayFace: lamb(
+        makePixelTex([116, 152, 166], 12, (x) => {
+          x.fillStyle = '#e0f2fe';
+          x.fillRect(3, 5, 3, 3);
+          x.fillRect(10, 5, 3, 3);
+        })
+      ),
+      parchedBone: lamb(makePixelTex([196, 178, 134], 14)),
+      huskSkin: lamb(makePixelTex([154, 136, 98], 16)),
+      huskFace: lamb(
+        makePixelTex([154, 136, 98], 14, (x) => {
+          x.fillStyle = '#18181b';
+          x.fillRect(3, 5, 3, 2);
+          x.fillRect(10, 5, 3, 2);
+          x.fillStyle = '#786644';
+          x.fillRect(5, 11, 6, 2);
+        })
+      ),
+
+      // ELDER GUARDIAN & ILLAGERS & RAVAGER & SECRET
+      elderSkin: lamb(makePixelTex([196, 194, 182], 12)),
+      elderFace: lamb(
+        makePixelTex([196, 194, 182], 10, (x) => {
+          x.fillStyle = '#1e3a5f';
+          x.fillRect(4, 4, 8, 8);
+          x.fillStyle = '#38bdf8';
+          x.fillRect(6, 6, 4, 4);
+        })
+      ),
+      evokerRobe: lamb(
+        makePixelTex([36, 34, 40], 10, (x) => {
+          x.fillStyle = '#eab308';
+          x.fillRect(0, 12, 16, 2);
+        })
+      ),
+      vindicatorCoat: lamb(makePixelTex([48, 72, 92], 12)),
+      illusionerRobe: lamb(makePixelTex([38, 66, 138], 12)),
+      ravagerSkin: lamb(makePixelTex([84, 82, 86], 14)),
+      ravagerFace: lamb(
+        makePixelTex([84, 82, 86], 12, (x) => {
+          x.fillStyle = '#4ade80';
+          x.fillRect(2, 5, 3, 2);
+          x.fillRect(11, 5, 3, 2);
+          x.fillStyle = '#d6d3d1';
+          x.fillRect(4, 11, 8, 2);
+        })
+      ),
+      killerBunnyFur: lamb(makePixelTex([248, 248, 250], 6)),
+      killerBunnyFace: glow(
+        makePixelTex([248, 248, 250], 6, (x) => {
+          x.fillStyle = '#dc2626';
+          x.fillRect(3, 5, 3, 2);
+          x.fillRect(10, 5, 3, 2);
+          x.fillStyle = '#b91c1c';
+          x.fillRect(6, 9, 4, 2);
+        })
+      ),
     };
   }
 
@@ -1061,7 +1540,7 @@ export class MobManager {
     mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
     this.scene.add(mesh);
     this.tnts.push({ mesh, x: x + 0.5, y: y + 0.5, z: z + 0.5, vy: 2.5, fuse });
-    sound.playFuse();
+    sound.playFuse({ x: x + 0.5, y: y + 0.5, z: z + 0.5, maxDist: 18 });
   }
 
   spawnDrop(itemId: ItemId, count: number, x: number, y: number, z: number) {
@@ -2445,6 +2924,491 @@ export class MobManager {
       );
       body.position.set(0, 0.26, 0);
       group.add(body);
+    } else if (type === 'allay' || type === 'vex') {
+      const isVex = type === 'vex';
+      hp = isVex ? 14 : 20;
+      radius = 0.32;
+      height = 0.72;
+      const bMat = isVex ? this.mats.vexBody : this.mats.allayBody;
+      const fMat = isVex ? this.mats.vexFace : this.mats.allayFace;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.18), bMat);
+      body.position.y = 0.3;
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.08), bMat), -0.18, 0.42, 0, -0.1);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.08), bMat), 0.18, 0.42, 0, -0.1);
+      if (isVex) {
+        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.06), this.mats.golemBody);
+        sword.position.set(0, -0.24, 0.14);
+        sword.rotation.x = 0.8;
+        armR.add(sword);
+      }
+      arms.push(armL, armR);
+      const wingL = pivotPart(new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.26), this.mats.beeWing), -0.14, 0.38, -0.12, 0);
+      const wingR = pivotPart(new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.26), this.mats.beeWing), 0.14, 0.38, -0.12, 0);
+      wings.push(wingL, wingR);
+      head.position.set(0, 0.56, 0);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), this.box6(bMat, bMat, bMat, fMat, bMat)));
+      group.add(body, armL, armR, wingL, wingR, head);
+    } else if (type === 'bat') {
+      hp = 6;
+      radius = 0.32;
+      height = 0.55;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.18), this.mats.batBody);
+      body.position.y = 0.25;
+      const wingL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.04), this.mats.batBody), -0.12, 0.3, 0, 0);
+      wingL.children[0].position.x = -0.21;
+      const wingR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.04), this.mats.batBody), 0.12, 0.3, 0, 0);
+      wingR.children[0].position.x = 0.21;
+      wings.push(wingL, wingR);
+      head.position.set(0, 0.44, 0.06);
+      const earL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.04), this.mats.batBody);
+      earL.position.set(-0.07, 0.14, 0);
+      const earR = earL.clone();
+      earR.position.x = 0.07;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.18), this.box6(this.mats.batBody, this.mats.batBody, this.mats.batBody, this.mats.batFace, this.mats.batBody)), earL, earR);
+      group.add(body, wingL, wingR, head);
+    } else if (type === 'cod' || type === 'salmon' || type === 'tropical_fish' || type === 'tadpole') {
+      const isSal = type === 'salmon';
+      const isTrop = type === 'tropical_fish';
+      const isTad = type === 'tadpole';
+      hp = isTad ? 6 : 3;
+      radius = isTad ? 0.22 : 0.32;
+      height = isTad ? 0.28 : 0.38;
+      const bMat = isSal ? this.mats.salmonBody : isTrop ? this.mats.tropicalBody : isTad ? this.mats.tadpoleBody : this.mats.codBody;
+      const fMat = isSal ? this.mats.salmonFace : this.mats.codFace;
+      const bodyLen = isSal ? 0.72 : isTad ? 0.28 : 0.48;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(isTrop ? 0.16 : 0.22, isTrop ? 0.3 : 0.22, bodyLen), this.box6(bMat, bMat, bMat, fMat, bMat));
+      body.position.y = 0.22;
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, isTrop ? 0.26 : 0.18, 0.24), bMat);
+      tail = pivotPart(tailMesh, 0, 0.22, -bodyLen * 0.65, 0);
+      group.add(body, tail);
+    } else if (type === 'pufferfish') {
+      hp = 4;
+      radius = 0.36;
+      height = 0.5;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), this.box6(this.mats.pufferBody, this.mats.pufferBody, this.mats.pufferBody, this.mats.pufferFace, this.mats.pufferBody));
+      body.position.y = 0.26;
+      group.add(body);
+    } else if (type === 'squid' || type === 'glow_squid') {
+      const isGlow = type === 'glow_squid';
+      hp = 10;
+      radius = 0.48;
+      height = 1.15;
+      const bMat = isGlow ? this.mats.glowSquidBody : this.mats.squidBody;
+      const fMat = isGlow ? this.mats.glowSquidFace : this.mats.squidFace;
+      const mantle = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.54), this.box6(bMat, bMat, bMat, fMat, bMat));
+      mantle.position.y = 0.75;
+      group.add(mantle);
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        const tent = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.1), bMat), Math.cos(ang) * 0.18, 0.44, Math.sin(ang) * 0.18, -0.26);
+        legs.push(tent);
+        group.add(tent);
+      }
+    } else if (type === 'donkey' || type === 'mule' || type === 'skeleton_horse' || type === 'zombie_horse') {
+      hp = type === 'skeleton_horse' || type === 'zombie_horse' ? 16 : 22;
+      radius = 0.6;
+      height = 1.6;
+      const coat =
+        type === 'donkey'
+          ? this.mats.donkeyCoat
+          : type === 'mule'
+          ? this.mats.muleCoat
+          : type === 'skeleton_horse'
+          ? this.mats.skeletonBone
+          : this.mats.zombieHorseCoat;
+      const face = type === 'skeleton_horse' ? this.mats.skeletonFace : type === 'zombie_horse' ? this.mats.zombieHorseFace : this.mats.horseFace;
+      addQuadrupedLegs(coat, 0.22, 0.42, -0.42, 0.66, 0.17, this.mats.foxDark);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.54, 1.08), coat);
+      body.position.set(0, 0.96, 0);
+      const hSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.14, 0.46), this.mats.saddleLeather);
+      hSaddle.position.set(0, 1.22, -0.02);
+      hSaddle.visible = false;
+      saddleMesh = hSaddle;
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.5, 0.28), coat);
+      neck.position.set(0, 1.3, 0.46);
+      neck.rotation.x = 0.24;
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.1), this.mats.horseMane);
+      tail = pivotPart(tailMesh, 0, 1.12, -0.56, -0.22);
+      head.position.set(0, 1.54, 0.62);
+      const hBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.44), this.box6(coat, this.mats.horseMane, coat, face, coat));
+      const earH = type === 'donkey' || type === 'mule' ? 0.28 : 0.14;
+      const earL = new THREE.Mesh(new THREE.BoxGeometry(0.08, earH, 0.06), coat);
+      earL.position.set(-0.11, 0.2 + earH * 0.4, -0.08);
+      const earR = earL.clone();
+      earR.position.x = 0.11;
+      head.add(hBox, earL, earR);
+      group.add(body, hSaddle, neck, tail, head);
+    } else if (type === 'ocelot') {
+      hp = 10;
+      radius = 0.35;
+      height = 0.7;
+      addQuadrupedLegs(this.mats.ocelotFur, 0.12, 0.24, -0.24, 0.26, 0.1);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.66), this.mats.ocelotFur);
+      body.position.set(0, 0.36, 0);
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.42), this.mats.ocelotFur);
+      tail = pivotPart(tailMesh, 0, 0.44, -0.36, 0);
+      tail.rotation.x = 0.8;
+      head.position.set(0, 0.46, 0.42);
+      const earL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.06), this.mats.ocelotFur);
+      earL.position.set(-0.09, 0.16, 0);
+      const earR = earL.clone();
+      earR.position.x = 0.09;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.26), this.box6(this.mats.ocelotFur, this.mats.ocelotFur, this.mats.ocelotFur, this.mats.ocelotFace, this.mats.ocelotFur)), earL, earR);
+      group.add(body, tail, head);
+    } else if (type === 'parrot') {
+      hp = 6;
+      radius = 0.28;
+      height = 0.65;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.24), this.mats.parrotBody);
+      body.position.y = 0.28;
+      const wingL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.2), this.mats.parrotWing), -0.15, 0.38, 0, -0.1);
+      const wingR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.2), this.mats.parrotWing), 0.15, 0.38, 0, -0.1);
+      wings.push(wingL, wingR);
+      head.position.set(0, 0.54, 0.04);
+      const beak = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.12), this.mats.chickenBeak);
+      beak.position.set(0, -0.02, 0.14);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), this.box6(this.mats.parrotBody, this.mats.parrotBody, this.mats.parrotBody, this.mats.parrotFace, this.mats.parrotBody)), beak);
+      group.add(body, wingL, wingR, head);
+    } else if (type === 'sniffer') {
+      hp = 14;
+      radius = 0.95;
+      height = 1.45;
+      for (const [px, pz] of [[-0.45, 0.5], [0.45, 0.5], [-0.45, 0], [0.45, 0], [-0.45, -0.5], [0.45, -0.5]]) {
+        legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.26), this.mats.snifferRed), px, 0.42, pz, -0.21));
+      }
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.72, 1.46), this.mats.snifferRed);
+      body.position.set(0, 0.76, 0);
+      const mossCap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.28, 1.5), this.mats.snifferMoss);
+      mossCap.position.set(0, 1.06, 0);
+      head.position.set(0, 0.74, 0.96);
+      const earL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.32), this.mats.snifferRed);
+      earL.position.set(-0.46, -0.08, 0);
+      const earR = earL.clone();
+      earR.position.x = 0.46;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.54, 0.56), this.box6(this.mats.snifferRed, this.mats.snifferMoss, this.mats.snifferRed, this.mats.snifferFace, this.mats.snifferRed)), earL, earR);
+      group.add(...legs, body, mossCap, head);
+    } else if (type === 'wandering_trader' || type === 'evoker' || type === 'vindicator' || type === 'illusioner') {
+      hp = type === 'wandering_trader' ? 20 : 24;
+      radius = 0.45;
+      height = 1.98;
+      const robeMat =
+        type === 'wandering_trader'
+          ? this.mats.traderRobe
+          : type === 'evoker'
+          ? this.mats.evokerRobe
+          : type === 'illusioner'
+          ? this.mats.illusionerRobe
+          : this.mats.vindicatorCoat;
+      const skinMat = type === 'wandering_trader' ? this.mats.villagerSkin : this.mats.pillagerSkin;
+      const faceMat = type === 'wandering_trader' ? this.mats.villagerFace : this.mats.pillagerFace;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.22), robeMat), px, 0.68, 0, -0.34));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.82, 0.34), robeMat);
+      torso.position.y = 1.04;
+      if (type === 'vindicator') {
+        const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), robeMat), -0.36, 1.36, 0, -0.3);
+        const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), robeMat), 0.36, 1.36, 0, -0.3);
+        const axe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.54, 0.2), this.mats.golemBody);
+        axe.position.set(0, -0.58, 0.22);
+        axe.rotation.x = 0.7;
+        armR.add(axe);
+        arms.push(armL, armR);
+        group.add(armL, armR);
+      } else {
+        const crossArms = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.24), robeMat);
+        crossArms.position.set(0, 1.12, 0.18);
+        group.add(crossArms);
+      }
+      head.position.set(0, 1.72, 0);
+      const hBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.58, 0.48), this.box6(skinMat, type === 'wandering_trader' || type === 'illusioner' ? robeMat : skinMat, skinMat, faceMat, skinMat));
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), skinMat);
+      nose.position.set(0, -0.12, 0.27);
+      head.add(hBox, nose);
+      group.add(...legs, torso, head);
+    } else if (type === 'happy_ghast' || type === 'ghastling') {
+      const small = type === 'ghastling';
+      const s = small ? 0.45 : 1.05;
+      hp = small ? 12 : 28;
+      radius = 1.2 * s;
+      height = 2.4 * s;
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.0 * s, 2.0 * s, 2.0 * s),
+        this.box6(this.mats.happyGhastBody, this.mats.happyGhastBody, this.mats.happyGhastBody, this.mats.happyGhastFace, this.mats.happyGhastBody)
+      );
+      body.position.y = 1.5 * s;
+      if (!small) {
+        const gSaddle = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.24, 1.2), this.mats.traderCarpet);
+        gSaddle.position.set(0, 2.52, 0);
+        gSaddle.visible = false;
+        saddleMesh = gSaddle;
+        group.add(gSaddle);
+      }
+      group.add(body);
+      for (let tx = -1; tx <= 1; tx++) {
+        for (let tz = -1; tz <= 1; tz++) {
+          const tent = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.85 * s, 0.2 * s), this.mats.happyGhastBody), tx * 0.6 * s, 0.52 * s, tz * 0.6 * s, -0.4 * s);
+          legs.push(tent);
+          group.add(tent);
+        }
+      }
+    } else if (type === 'strider') {
+      hp = 20;
+      radius = 0.55;
+      height = 1.65;
+      for (const px of [-0.2, 0.2]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), this.mats.foxDark), px, 0.72, 0, -0.36));
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 0.72, 0.84),
+        this.box6(this.mats.striderSkin, this.mats.striderSkin, this.mats.striderSkin, this.mats.striderFace, this.mats.striderSkin)
+      );
+      body.position.y = 1.08;
+      const sSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.12, 0.5), this.mats.saddleLeather);
+      sSaddle.position.set(0, 1.44, 0);
+      sSaddle.visible = false;
+      saddleMesh = sSaddle;
+      group.add(...legs, body, sSaddle);
+    } else if (type === 'copper_golem') {
+      hp = 24;
+      radius = 0.42;
+      height = 1.15;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.18), this.mats.copperBody), px, 0.36, 0, -0.18));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.32), this.mats.copperBody);
+      torso.position.y = 0.56;
+      for (const px of [-0.32, 0.32]) {
+        const arm = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.16), this.mats.copperBody), px, 0.74, 0, -0.28);
+        arms.push(arm);
+        group.add(arm);
+      }
+      head.position.set(0, 0.96, 0);
+      const rod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), this.mats.copperBody);
+      rod.position.set(0, 0.28, 0);
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.16), this.mats.copperBody);
+      bulb.position.set(0, 0.42, 0);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.38), this.box6(this.mats.copperBody, this.mats.copperBody, this.mats.copperBody, this.mats.copperFace, this.mats.copperBody)), rod, bulb);
+      group.add(...legs, torso, head);
+    } else if (type === 'cave_spider') {
+      hp = 12;
+      radius = 0.52;
+      height = 0.62;
+      const abdomen = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.52), this.mats.caveSpiderBody);
+      abdomen.position.set(0, 0.3, -0.28);
+      const thorax = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.26), this.mats.caveSpiderBody);
+      thorax.position.set(0, 0.24, 0.06);
+      head.position.set(0, 0.26, 0.28);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.28), this.box6(this.mats.caveSpiderBody, this.mats.caveSpiderBody, this.mats.caveSpiderBody, this.mats.caveSpiderFace, this.mats.caveSpiderBody)));
+      group.add(abdomen, thorax, head);
+      for (let side = -1; side <= 1; side += 2) {
+        for (let l = 0; l < 4; l++) {
+          const g = new THREE.Group();
+          g.position.set(side * 0.16, 0.24, 0.15 - l * 0.14);
+          const legMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.06), this.mats.caveSpiderBody);
+          legMesh.position.set(side * 0.22, -0.07, 0);
+          legMesh.rotation.z = side * -0.42;
+          g.add(legMesh);
+          legs.push(g);
+          group.add(g);
+        }
+      }
+    } else if (type === 'dolphin') {
+      hp = 10;
+      radius = 0.52;
+      height = 0.65;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.96), this.box6(this.mats.dolphinBody, this.mats.dolphinBody, this.mats.dolphinBody, this.mats.dolphinFace, this.mats.dolphinBody));
+      body.position.y = 0.3;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.24), this.mats.dolphinBody);
+      fin.position.set(0, 0.6, 0.04);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.28), this.mats.dolphinBody);
+      snout.position.set(0, 0.2, 0.58);
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.36), this.mats.dolphinBody);
+      tail = pivotPart(tailMesh, 0, 0.28, -0.62, 0);
+      group.add(body, fin, snout, tail);
+    } else if (type === 'llama' || type === 'trader_llama') {
+      hp = 22;
+      radius = 0.62;
+      height = 1.9;
+      addQuadrupedLegs(this.mats.llamaCoat, 0.2, 0.36, -0.36, 0.66, 0.18);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.6, 1.02), this.mats.llamaCoat);
+      body.position.set(0, 0.96, 0);
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.32, 0.72), type === 'trader_llama' ? this.mats.traderCarpet : this.mats.camelCoat);
+      carpet.position.set(0, 1.14, 0);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.76, 0.32), this.mats.llamaCoat);
+      neck.position.set(0, 1.48, 0.44);
+      head.position.set(0, 1.78, 0.56);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.24), this.mats.llamaCoat);
+      snout.position.set(0, -0.04, 0.24);
+      const earL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.18, 0.06), this.mats.llamaCoat);
+      earL.position.set(-0.12, 0.26, 0);
+      const earR = earL.clone();
+      earR.position.x = 0.12;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.36), this.box6(this.mats.llamaCoat, this.mats.llamaCoat, this.mats.llamaCoat, this.mats.llamaFace, this.mats.llamaCoat)), snout, earL, earR);
+      group.add(body, carpet, neck, head);
+    } else if (type === 'zombified_piglin' || type === 'piglin_brute') {
+      const isBrute = type === 'piglin_brute';
+      hp = isBrute ? 50 : 20;
+      radius = 0.44;
+      height = 1.92;
+      const skin = isBrute ? this.mats.piglinSkin : this.mats.zPiglinSkin;
+      const face = isBrute ? this.mats.piglinFace : this.mats.zPiglinFace;
+      const tunic = isBrute ? this.mats.bruteTunic : this.mats.piglinTunic;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.7, 0.24), tunic), px, 0.7, 0, -0.35));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.28), tunic);
+      torso.position.y = 1.06;
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.66, 0.22), skin), -0.36, 1.36, 0, -0.28);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.66, 0.22), skin), 0.36, 1.36, 0, -0.28);
+      const wep = new THREE.Mesh(new THREE.BoxGeometry(0.06, isBrute ? 0.56 : 0.54, isBrute ? 0.2 : 0.08), this.mats.goldMat);
+      wep.position.set(0, -0.62, 0.24);
+      wep.rotation.x = 0.75;
+      armR.add(wep);
+      arms.push(armL, armR);
+      head.position.set(0, 1.68, 0);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.1), this.mats.pigSnout);
+      snout.position.set(0, -0.08, 0.28);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.48, 0.5), this.box6(skin, skin, skin, face, skin)), snout);
+      group.add(...legs, torso, ...arms, head);
+    } else if (type === 'nautilus' || type === 'zombie_nautilus') {
+      const zom = type === 'zombie_nautilus';
+      hp = zom ? 22 : 16;
+      radius = 0.62;
+      height = 0.85;
+      const shMat = zom ? this.mats.zombieNautilusShell : this.mats.nautilusShell;
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.74, 0.48), shMat);
+      shell.position.set(0, 0.48, -0.06);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.42), this.box6(shMat, shMat, shMat, zom ? this.mats.zombieFace : this.mats.squidFace, shMat));
+      hood.position.set(0, 0.4, 0.28);
+      const nSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 0.42), this.mats.saddleLeather);
+      nSaddle.position.set(0, 0.88, -0.06);
+      nSaddle.visible = false;
+      saddleMesh = nSaddle;
+      group.add(shell, hood, nSaddle);
+    } else if (type === 'bogged' || type === 'stray' || type === 'parched') {
+      hp = 18;
+      radius = 0.42;
+      height = 1.92;
+      const bMat = type === 'bogged' ? this.mats.boggedBone : type === 'stray' ? this.mats.strayBone : this.mats.parchedBone;
+      const fMat = type === 'bogged' ? this.mats.boggedFace : type === 'stray' ? this.mats.strayFace : this.mats.skeletonFace;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.74, 0.13), bMat), px, 0.74, 0, -0.37));
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.68, 0.24), type === 'stray' ? this.mats.pillagerCoat : bMat);
+      rib.position.y = 1.12;
+      const armL = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.68, 0.12), bMat), -0.32, 1.38, 0, -0.28);
+      const armR = pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.68, 0.12), bMat), 0.32, 1.38, 0, -0.28);
+      const bowCurve = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.14), this.mats.woodMat);
+      bowCurve.position.set(0, -0.58, 0.22);
+      armR.add(bowCurve);
+      arms.push(armL, armR);
+      head.position.set(0, 1.68, 0);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), this.box6(bMat, bMat, bMat, fMat, bMat)));
+      group.add(...legs, rib, ...arms, head);
+    } else if (type === 'husk' || type === 'zombie_villager' || type === 'giant') {
+      const scale = type === 'giant' ? 5.2 : 1.0;
+      hp = type === 'giant' ? 100 : 20;
+      radius = 0.42 * scale;
+      height = 1.92 * scale;
+      const skin = type === 'husk' ? this.mats.huskSkin : this.mats.zombieSkin;
+      const face = type === 'husk' ? this.mats.huskFace : this.mats.zombieFace;
+      const shirt = type === 'husk' ? this.mats.camelCoat : type === 'zombie_villager' ? this.mats.villagerRobe : this.mats.zombieShirt;
+      const pants = type === 'husk' ? this.mats.camelCoat : this.mats.zombiePants;
+      for (const px of [-0.14, 0.14]) legs.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.24 * scale, 0.72 * scale, 0.24 * scale), pants), px * scale, 0.72 * scale, 0, -0.36 * scale));
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5 * scale, 0.72 * scale, 0.28 * scale), shirt);
+      torso.position.y = 1.08 * scale;
+      for (const px of [-0.36, 0.36]) arms.push(pivotPart(new THREE.Mesh(new THREE.BoxGeometry(0.22 * scale, 0.68 * scale, 0.22 * scale), skin), px * scale, 1.38 * scale, 0, -0.28 * scale));
+      head.position.set(0, 1.68 * scale, 0);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.48 * scale, (type === 'zombie_villager' ? 0.58 : 0.48) * scale, 0.48 * scale), this.box6(skin, skin, skin, face, skin)));
+      if (type === 'zombie_villager') {
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), skin);
+        nose.position.set(0, -0.14, 0.28);
+        head.add(nose);
+      }
+      group.add(...legs, torso, ...arms, head);
+    } else if (type === 'elder_guardian') {
+      hp = 80;
+      radius = 1.18;
+      height = 2.05;
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.68, 1.68, 1.68),
+        this.box6(this.mats.elderSkin, this.mats.elderSkin, this.mats.elderSkin, this.mats.elderFace, this.mats.elderSkin)
+      );
+      body.position.set(0, 1.02, 0);
+      for (const [sx, sy, sz] of [[-0.96, 1.02, 0], [0.96, 1.02, 0], [0, 1.98, 0], [0, 0.08, 0]]) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.26), this.mats.guardianSpike);
+        sp.position.set(sx, sy, sz);
+        group.add(sp);
+      }
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 1.0), this.mats.elderSkin);
+      tail = pivotPart(tailMesh, 0, 1.02, -1.15, 0);
+      group.add(body, tail);
+    } else if (type === 'endermite' || type === 'silverfish') {
+      const isMite = type === 'endermite';
+      hp = 8;
+      radius = 0.28;
+      height = 0.34;
+      const bMat = isMite ? this.mats.endermiteBody : this.mats.silverfishBody;
+      const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.26), bMat);
+      seg1.position.set(0, 0.12, 0.12);
+      const seg2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.26), bMat);
+      seg2.position.set(0, 0.09, -0.12);
+      const seg3 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.24), bMat);
+      seg3.position.set(0, 0.06, -0.34);
+      group.add(seg1, seg2, seg3);
+    } else if (type === 'ravager') {
+      hp = 100;
+      radius = 1.05;
+      height = 2.15;
+      addQuadrupedLegs(this.mats.ravagerSkin, 0.42, 0.56, -0.56, 0.78, 0.34);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.94, 1.48), this.mats.ravagerSkin);
+      body.position.set(0, 1.24, 0);
+      head.position.set(0, 1.38, 0.95);
+      const hornL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.14), this.mats.cowHorn);
+      hornL.position.set(-0.46, 0.32, 0.1);
+      hornL.rotation.x = 0.4;
+      const hornR = hornL.clone();
+      hornR.position.x = 0.46;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.72, 0.68), this.box6(this.mats.ravagerSkin, this.mats.ravagerSkin, this.mats.ravagerSkin, this.mats.ravagerFace, this.mats.ravagerSkin)), hornL, hornR);
+      group.add(body, head);
+    } else if (type === 'zoglin') {
+      hp = 40;
+      radius = 0.72;
+      height = 1.45;
+      addQuadrupedLegs(this.mats.zoglinSkin, 0.28, 0.4, -0.38, 0.45, 0.24, this.mats.foxDark);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.72, 1.15), this.mats.zoglinSkin);
+      body.position.set(0, 0.82, 0);
+      const mane = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.96), this.mats.hoglinMane);
+      mane.position.set(0, 1.24, 0.06);
+      head.position.set(0, 0.92, 0.72);
+      const tuskL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), this.mats.cowHorn);
+      tuskL.position.set(-0.28, -0.02, 0.3);
+      const tuskR = tuskL.clone();
+      tuskR.position.x = 0.28;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.54), this.box6(this.mats.zoglinSkin, this.mats.hoglinMane, this.mats.zoglinSkin, this.mats.zPiglinFace, this.mats.zoglinSkin)), tuskL, tuskR);
+      group.add(body, mane, head);
+    } else if (type === 'camel_husk') {
+      hp = 32;
+      radius = 0.72;
+      height = 2.2;
+      addQuadrupedLegs(this.mats.camelHuskCoat, 0.24, 0.48, -0.48, 0.88, 0.22);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.66, 1.24), this.mats.camelHuskCoat);
+      body.position.set(0, 1.22, 0);
+      const hump = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.52), this.mats.camelHuskCoat);
+      hump.position.set(0, 1.66, 0);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.34), this.mats.camelHuskCoat);
+      neck.position.set(0, 1.48, 0.64);
+      neck.rotation.x = 0.22;
+      head.position.set(0, 1.88, 0.84);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.36, 0.52), this.box6(this.mats.camelHuskCoat, this.mats.camelHuskCoat, this.mats.camelHuskCoat, this.mats.huskFace, this.mats.camelHuskCoat)));
+      group.add(body, hump, neck, head);
+    } else if (type === 'killer_bunny') {
+      hp = 12;
+      radius = 0.32;
+      height = 0.68;
+      addQuadrupedLegs(this.mats.killerBunnyFur, 0.11, 0.16, -0.16, 0.16, 0.08);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.44), this.mats.killerBunnyFur);
+      body.position.set(0, 0.26, 0);
+      const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), this.mats.killerBunnyFur);
+      tail = pivotPart(tailMesh, 0, 0.28, -0.24, 0);
+      head.position.set(0, 0.4, 0.24);
+      const earL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.05), this.mats.killerBunnyFur);
+      earL.position.set(-0.07, 0.22, -0.02);
+      const earR = earL.clone();
+      earR.position.x = 0.07;
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.23, 0.25), this.box6(this.mats.killerBunnyFur, this.mats.killerBunnyFur, this.mats.killerBunnyFur, this.mats.killerBunnyFace, this.mats.killerBunnyFur)), earL, earR);
+      group.add(body, tail, head);
     }
 
     group.position.set(x, y, z);
@@ -2534,7 +3498,19 @@ export class MobManager {
       sound.playArmorEquip(ItemId.WolfArmor);
       return 'armored';
     }
-    if ((mob.type === 'horse' || mob.type === 'camel') && heldId === ItemId.Saddle && !mob.saddled) {
+    if (
+      (mob.type === 'horse' ||
+        mob.type === 'camel' ||
+        mob.type === 'donkey' ||
+        mob.type === 'mule' ||
+        mob.type === 'skeleton_horse' ||
+        mob.type === 'zombie_horse' ||
+        mob.type === 'happy_ghast' ||
+        mob.type === 'strider' ||
+        mob.type === 'nautilus') &&
+      heldId === ItemId.Saddle &&
+      !mob.saddled
+    ) {
       mob.saddled = true;
       mob.tamed = true;
       if (mob.saddleMesh) mob.saddleMesh.visible = true;
@@ -2546,12 +3522,24 @@ export class MobManager {
       sound.playPickup();
       return 'scute';
     }
-    if (mob.type === 'cat' && heldId === ItemId.RawCod && !mob.tamed) {
+    if ((mob.type === 'cat' || mob.type === 'ocelot') && heldId === ItemId.RawCod && !mob.tamed) {
       mob.tamed = true;
       mob.aggro = false;
       mob.hp = mob.maxHp;
       if (mob.collarMesh) mob.collarMesh.visible = true;
-      sound.playMobCall('cat');
+      sound.playMobCall('cat', { x: mob.x, y: mob.y + 0.4, z: mob.z });
+      return 'tamed';
+    }
+    if (mob.type === 'parrot' && (heldId === ItemId.WheatSeeds || heldId === ItemId.Cookie) && !mob.tamed) {
+      mob.tamed = true;
+      mob.hp = mob.maxHp;
+      sound.playMobCall('parrot', { x: mob.x, y: mob.y + 0.4, z: mob.z });
+      return 'tamed';
+    }
+    if (mob.type === 'allay' && (heldId === ItemId.AmethystShard || heldId === ItemId.GlowBerries || heldId === ItemId.Cookie) && !mob.tamed) {
+      mob.tamed = true;
+      mob.hp = mob.maxHp;
+      sound.playMobCall('allay', { x: mob.x, y: mob.y + 0.6, z: mob.z });
       return 'tamed';
     }
     if (mob.type === 'sheep' && heldId === ItemId.Shears && !mob.sheared) {
@@ -2573,13 +3561,24 @@ export class MobManager {
       return 'honey';
     }
     if (
-      ((mob.type === 'pig' || mob.type === 'cow' || mob.type === 'sheep' || mob.type === 'fox' || mob.type === 'goat' || mob.type === 'horse') &&
+      ((mob.type === 'pig' ||
+        mob.type === 'cow' ||
+        mob.type === 'sheep' ||
+        mob.type === 'fox' ||
+        mob.type === 'goat' ||
+        mob.type === 'horse' ||
+        mob.type === 'donkey' ||
+        mob.type === 'mule' ||
+        mob.type === 'llama' ||
+        mob.type === 'trader_llama') &&
         (heldId === ItemId.Wheat || heldId === ItemId.Carrot || heldId === ItemId.SweetBerries || heldId === ItemId.Apple || heldId === ItemId.GoldenCarrot)) ||
       (mob.type === 'panda' && heldId === ItemId.Bamboo) ||
       (mob.type === 'rabbit' && (heldId === ItemId.Carrot || heldId === ItemId.GoldenCarrot)) ||
       (mob.type === 'camel' && heldId === ItemId.Cactus) ||
       (mob.type === 'frog' && heldId === ItemId.Slimeball) ||
-      (mob.type === 'axolotl' && heldId === ItemId.RawCod)
+      ((mob.type === 'axolotl' || mob.type === 'dolphin' || mob.type === 'nautilus') && heldId === ItemId.RawCod) ||
+      ((mob.type === 'sniffer' || mob.type === 'happy_ghast' || mob.type === 'ghastling') && (heldId === ItemId.WheatSeeds || heldId === ItemId.Snowball)) ||
+      (mob.type === 'strider' && (heldId === ItemId.WarpedNylium || heldId === ItemId.NetherWart))
     ) {
       mob.hp = Math.min(mob.maxHp, mob.hp + 4);
       sound.playEat();
@@ -2597,7 +3596,16 @@ export class MobManager {
     const dx = mob.x - fromX;
     const dz = mob.z - fromZ;
     const d = Math.hypot(dx, dz) || 1;
-    if (mob.type !== 'dragon' && mob.type !== 'iron_golem' && mob.type !== 'warden' && mob.type !== 'shulker' && mob.type !== 'wither') {
+    if (
+      mob.type !== 'dragon' &&
+      mob.type !== 'iron_golem' &&
+      mob.type !== 'warden' &&
+      mob.type !== 'shulker' &&
+      mob.type !== 'wither' &&
+      mob.type !== 'elder_guardian' &&
+      mob.type !== 'ravager' &&
+      mob.type !== 'giant'
+    ) {
       mob.x += (dx / d) * 0.45;
       mob.z += (dz / d) * 0.45;
       mob.vy = Math.max(mob.vy, 3.6);
@@ -2610,17 +3618,29 @@ export class MobManager {
       mob.type === 'polar_bear' ||
       mob.type === 'goat' ||
       mob.type === 'warden' ||
-      mob.type === 'creaking'
+      mob.type === 'creaking' ||
+      mob.type === 'cave_spider' ||
+      mob.type === 'dolphin' ||
+      mob.type === 'llama' ||
+      mob.type === 'trader_llama' ||
+      mob.type === 'zombified_piglin' ||
+      mob.type === 'nautilus'
     ) {
       mob.aggro = true;
     }
+    const soundPos = {
+      x: mob.x,
+      y: mob.y + mob.height * 0.5,
+      z: mob.z,
+      maxDist: mob.type === 'dragon' || mob.type === 'wither' || mob.type === 'warden' ? 42 : 18,
+    };
     sound.playHit();
     if (mob.hp > 0) {
-      sound.playMobHurt(mob.type);
+      sound.playMobHurt(mob.type, soundPos);
       return false;
     }
 
-    sound.playMobDeath(mob.type);
+    sound.playMobDeath(mob.type, soundPos);
     if (mob.type === 'pig') {
       this.spawnDrop(ItemId.RawPorkchop, 1 + ((Math.random() * 2) | 0), mob.x, mob.y + 0.4, mob.z);
     } else if (mob.type === 'sheep') {
@@ -2732,6 +3752,86 @@ export class MobManager {
       this.spawnDrop(ItemId.DragonEgg, 1, mob.x, 26, mob.z);
       this.spawnDrop(ItemId.NetherStar, 1, mob.x, 26, mob.z);
       this.spawnDrop(ItemId.Diamond, 12, mob.x, 26, mob.z);
+    } else if (mob.type === 'allay') {
+      this.spawnDrop(ItemId.AmethystShard, 1, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'bat') {
+      this.spawnDrop(ItemId.Leather, 1, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'cod' || mob.type === 'salmon' || mob.type === 'tropical_fish' || mob.type === 'pufferfish' || mob.type === 'dolphin') {
+      this.spawnDrop(ItemId.RawCod, mob.type === 'dolphin' ? 2 : 1, mob.x, mob.y + 0.3, mob.z);
+      if (Math.random() < 0.3) this.spawnDrop(ItemId.BoneMeal, 1, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'squid') {
+      this.spawnDrop(ItemId.Coal, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'glow_squid') {
+      this.spawnDrop(ItemId.GlowBerries, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'tadpole') {
+      this.spawnDrop(ItemId.Slimeball, 1, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'donkey' || mob.type === 'mule' || mob.type === 'llama' || mob.type === 'trader_llama') {
+      this.spawnDrop(ItemId.Leather, 2, mob.x, mob.y + 0.5, mob.z);
+      if (mob.saddled) this.spawnDrop(ItemId.Saddle, 1, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'ocelot') {
+      this.spawnDrop(ItemId.String, 1, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'parrot') {
+      this.spawnDrop(ItemId.Feather, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'sniffer') {
+      this.spawnDrop(ItemId.MossBlock, 2, mob.x, mob.y + 0.6, mob.z);
+      this.spawnDrop(ItemId.WheatSeeds, 2, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'wandering_trader') {
+      this.spawnDrop(ItemId.Emerald, 2, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'skeleton_horse') {
+      this.spawnDrop(ItemId.Bone, 3, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'zombie_horse') {
+      this.spawnDrop(ItemId.Leather, 2, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'happy_ghast' || mob.type === 'ghastling') {
+      this.spawnDrop(ItemId.GhastTear, 1, mob.x, mob.y + 0.6, mob.z);
+      this.spawnDrop(ItemId.Snowball, 2, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'strider') {
+      this.spawnDrop(ItemId.String, 3, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'copper_golem') {
+      this.spawnDrop(ItemId.CopperIngot, 3, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'cave_spider') {
+      this.spawnDrop(ItemId.String, 2, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'nautilus' || mob.type === 'zombie_nautilus') {
+      this.spawnDrop(ItemId.Prismarine, 1, mob.x, mob.y + 0.4, mob.z);
+      this.spawnDrop(ItemId.RawCod, 1, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'bogged' || mob.type === 'stray' || mob.type === 'parched') {
+      this.spawnDrop(ItemId.Bone, 2, mob.x, mob.y + 0.5, mob.z);
+      this.spawnDrop(ItemId.Arrow, 2, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'husk' || mob.type === 'zombie_villager' || mob.type === 'camel_husk') {
+      this.spawnDrop(ItemId.Carrot, 1, mob.x, mob.y + 0.5, mob.z);
+      if (Math.random() < 0.3) this.spawnDrop(ItemId.IronIngot, 1, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'elder_guardian') {
+      this.spawnDrop(ItemId.Prismarine, 4, mob.x, mob.y + 0.8, mob.z);
+      this.spawnDrop(ItemId.Diamond, 3, mob.x, mob.y + 0.8, mob.z);
+      this.spawnDrop(ItemId.Trident, 1, mob.x, mob.y + 0.8, mob.z);
+    } else if (mob.type === 'endermite') {
+      this.spawnDrop(ItemId.EnderPearl, 1, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'silverfish') {
+      this.spawnDrop(ItemId.IronIngot, 1, mob.x, mob.y + 0.3, mob.z);
+    } else if (mob.type === 'evoker') {
+      this.spawnDrop(ItemId.TotemOfUndying, 1, mob.x, mob.y + 0.6, mob.z);
+      this.spawnDrop(ItemId.Emerald, 3, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'vindicator') {
+      this.spawnDrop(ItemId.Emerald, 2, mob.x, mob.y + 0.6, mob.z);
+      if (Math.random() < 0.3) this.spawnDrop(ItemId.IronAxe, 1, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'ravager') {
+      this.spawnDrop(ItemId.Saddle, 1, mob.x, mob.y + 0.8, mob.z);
+      this.spawnDrop(ItemId.Emerald, 4, mob.x, mob.y + 0.8, mob.z);
+    } else if (mob.type === 'vex') {
+      this.spawnDrop(ItemId.IronIngot, 1, mob.x, mob.y + 0.4, mob.z);
+    } else if (mob.type === 'piglin_brute' || mob.type === 'zombified_piglin') {
+      this.spawnDrop(ItemId.GoldIngot, mob.type === 'piglin_brute' ? 3 : 1, mob.x, mob.y + 0.6, mob.z);
+      this.spawnDrop(ItemId.GoldNugget, 2, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'zoglin') {
+      this.spawnDrop(ItemId.RawPorkchop, 2, mob.x, mob.y + 0.5, mob.z);
+    } else if (mob.type === 'giant') {
+      this.spawnDrop(ItemId.Diamond, 4, mob.x, mob.y + 2.0, mob.z);
+      this.spawnDrop(ItemId.IronIngot, 6, mob.x, mob.y + 2.0, mob.z);
+    } else if (mob.type === 'illusioner') {
+      this.spawnDrop(ItemId.Emerald, 3, mob.x, mob.y + 0.6, mob.z);
+      this.spawnDrop(ItemId.Bow, 1, mob.x, mob.y + 0.6, mob.z);
+    } else if (mob.type === 'killer_bunny') {
+      this.spawnDrop(ItemId.GoldenCarrot, 1, mob.x, mob.y + 0.3, mob.z);
+      this.spawnDrop(ItemId.Emerald, 1, mob.x, mob.y + 0.3, mob.z);
     }
     return true;
   }
@@ -2761,86 +3861,130 @@ export class MobManager {
         const sy = world.surfaceHeight(Math.floor(sx), Math.floor(sz));
         if (sy > 8) {
           const distCenter = Math.hypot(sx, sz);
-          this.spawnMob(distCenter > 42 && Math.random() < 0.45 ? 'shulker' : 'enderman', sx, sy + 0.1, sz);
+          const ePick: MobType =
+            distCenter > 42 && Math.random() < 0.42 ? 'shulker' : Math.random() < 0.14 ? 'endermite' : 'enderman';
+          this.spawnMob(ePick, sx, sy + 0.1, sz);
         }
       }
     } else {
-      const cap = world.dimension === 'nether' ? 12 : 20;
-      if (this.mobs.length < cap && Math.random() < dt * 0.72) {
+      const cap = world.dimension === 'nether' ? 14 : 24;
+      if (this.mobs.length < cap && Math.random() < dt * 0.78) {
         const ang = Math.random() * Math.PI * 2;
-        const r = 10 + Math.random() * 14;
+        const r = 12 + Math.random() * 14;
         const sx = playerPos.x + Math.cos(ang) * r;
         const sz = playerPos.z + Math.sin(ang) * r;
-        const sy = world.surfaceHeight(Math.floor(sx), Math.floor(sz));
-        const biome = world.getBiomeAt(Math.floor(sx), Math.floor(sz));
+        const bx = Math.floor(sx);
+        const bz = Math.floor(sz);
+        const sy = world.surfaceHeight(bx, bz);
+        const biome = world.getBiomeAt(bx, bz);
+        const surfBlock = world.get(bx, sy, bz);
+        const aboveSurf = world.get(bx, sy + 1, bz);
+        const isLavaSpot = surfBlock === ItemId.Lava || aboveSurf === ItemId.Lava;
+        const isWaterSpot =
+          world.dimension === 'overworld' &&
+          (surfBlock === ItemId.Water || aboveSurf === ItemId.Water || world.isWater(bx, SEA, bz));
+
         if (world.dimension === 'overworld' && playerPos.y <= 15 && difficulty !== 'peaceful' && !this.mobs.some((m) => m.type === 'warden')) {
           const nearSculk = world.get(Math.floor(playerPos.x), Math.floor(playerPos.y - 1), Math.floor(playerPos.z)) === ItemId.Sculk;
           if (nearSculk && Math.random() < 0.25) {
             this.spawnMob('warden', playerPos.x + 6, Math.max(2, playerPos.y), playerPos.z + 6);
           }
         }
-        if (sy > SEA - 2 || world.dimension === 'nether') {
-          if (world.dimension === 'nether') {
-            if (difficulty !== 'peaceful') {
-              const pool: MobType[] =
-                biome === 'Warped Forest'
-                  ? ['enderman', 'enderman', 'enderman', 'piglin']
-                  : biome === 'Crimson Forest'
-                  ? ['hoglin', 'hoglin', 'piglin', 'piglin']
-                  : biome === 'Soul Sand Valley'
-                  ? ['skeleton', 'ghast', 'wither_skeleton', 'enderman']
-                  : biome === 'Basalt Deltas'
-                  ? ['magma_cube', 'magma_cube', 'ghast', 'blaze']
-                  : ['piglin', 'piglin', 'blaze', 'ghast', 'wither_skeleton', 'hoglin', 'magma_cube'];
-              this.spawnMob(pool[(Math.random() * pool.length) | 0], sx, sy + 0.2, sz);
-            }
-          } else if (biome === 'Mushroom Fields') {
+        if (world.dimension === 'overworld' && playerPos.y < SEA - 6 && Math.random() < 0.32) {
+          const caveY = Math.max(2, Math.floor(playerPos.y));
+          const cavePool: MobType[] =
+            world.isWater(bx, caveY, bz)
+              ? ['glow_squid', 'axolotl']
+              : difficulty === 'peaceful'
+              ? ['bat']
+              : ['bat', 'cave_spider', 'silverfish', 'zombie', 'skeleton'];
+          this.spawnMob(cavePool[(Math.random() * cavePool.length) | 0], sx, Math.max(2, playerPos.y), sz);
+        } else if (world.dimension === 'nether') {
+          if (difficulty !== 'peaceful') {
+            const netherPool: MobType[] = isLavaSpot
+              ? ['strider', 'ghast', 'blaze']
+              : biome === 'Warped Forest'
+              ? ['enderman', 'enderman', 'enderman', 'strider']
+              : biome === 'Crimson Forest'
+              ? ['hoglin', 'piglin', 'piglin_brute', 'zombified_piglin']
+              : biome === 'Soul Sand Valley'
+              ? ['skeleton', 'ghast', 'wither_skeleton', 'strider']
+              : biome === 'Basalt Deltas'
+              ? ['magma_cube', 'magma_cube', 'ghast', 'strider']
+              : ['zombified_piglin', 'zombified_piglin', 'piglin', 'ghast', 'magma_cube', 'blaze'];
+            const pick = netherPool[(Math.random() * netherPool.length) | 0];
+            const spawnY = pick === 'ghast' || pick === 'blaze' ? sy + 2.2 : sy + 0.2;
+            this.spawnMob(pick, sx, spawnY, sz);
+          } else {
+            this.spawnMob(isLavaSpot ? 'strider' : 'ghastling', sx, sy + 0.4, sz);
+          }
+        } else if (isWaterSpot) {
+          if (biome === 'Coastal Shallows' || biome === 'Swamp') {
+            const waterY = Math.max(2, Math.min(SEA - 0.55, sy + 0.65));
+            const spawnHostileWater = isNight && difficulty !== 'peaceful' && biome === 'Coastal Shallows';
+            const waterPool: MobType[] = spawnHostileWater
+              ? ['drowned', 'drowned', 'squid', 'cod', 'salmon', 'pufferfish', 'guardian', 'zombie_nautilus']
+              : biome === 'Swamp'
+              ? ['tadpole', 'frog']
+              : ['cod', 'salmon', 'tropical_fish', 'pufferfish', 'squid', 'dolphin', 'axolotl', 'nautilus'];
+            this.spawnMob(waterPool[(Math.random() * waterPool.length) | 0], sx, waterY, sz);
+          }
+        } else if (!isLavaSpot && sy >= SEA - 1) {
+          if (biome === 'Mushroom Fields') {
             this.spawnMob('mooshroom', sx, sy + 0.1, sz);
           } else {
             const spawnHostile = isNight && difficulty !== 'peaceful';
             if (spawnHostile) {
               const hostilePool: MobType[] =
                 biome === 'Swamp'
-                  ? ['slime', 'witch', 'zombie', 'creeper', 'skeleton']
+                  ? ['slime', 'witch', 'bogged', 'zombie', 'creeper', 'skeleton']
                   : biome === 'Pale Garden'
-                  ? ['creaking', 'creaking', 'zombie', 'skeleton', 'spider']
+                  ? ['creaking', 'creaking', 'zombie', 'skeleton', 'spider', 'creeper']
                   : biome === 'Coastal Shallows'
-                  ? ['drowned', 'drowned', 'guardian', 'zombie', 'skeleton']
+                  ? ['drowned', 'zombie', 'skeleton', 'creeper']
+                  : biome === 'Snowy Taiga' || biome === 'Ice Spikes'
+                  ? ['stray', 'stray', 'zombie', 'skeleton', 'creeper', 'spider']
+                  : biome === 'Desert' || biome === 'Badlands'
+                  ? ['husk', 'husk', 'parched', 'skeleton', 'creeper', 'spider']
                   : biome === 'Alpine Peaks'
-                  ? ['breeze', 'skeleton', 'phantom', 'pillager']
-                  : ['zombie', 'creeper', 'skeleton', 'spider', 'enderman', 'witch', 'pillager', 'phantom', 'breeze'];
+                  ? ['skeleton', 'zombie', 'creeper', 'phantom', 'stray']
+                  : ['zombie', 'zombie_villager', 'creeper', 'skeleton', 'spider', 'enderman', 'witch'];
               const pick = hostilePool[(Math.random() * hostilePool.length) | 0];
               const spawnY = pick === 'phantom' ? sy + 8 : sy + 0.1;
               this.spawnMob(pick, sx, spawnY, sz);
             } else {
               const passivePool: MobType[] =
                 biome === 'Plains'
-                  ? ['pig', 'sheep', 'chicken', 'cow', 'horse', 'rabbit', 'cat', 'villager', 'bee', 'iron_golem']
+                  ? ['pig', 'sheep', 'chicken', 'cow', 'horse', 'donkey', 'rabbit', 'bee']
+                  : biome === 'Oak Forest'
+                  ? ['pig', 'sheep', 'chicken', 'cow', 'wolf', 'rabbit', 'bee']
+                  : biome === 'Birch Forest'
+                  ? ['pig', 'sheep', 'chicken', 'cow', 'rabbit', 'bee']
                   : biome === 'Cherry Grove'
-                  ? ['sheep', 'pig', 'bee', 'bee', 'rabbit']
+                  ? ['sheep', 'pig', 'rabbit', 'bee']
                   : biome === 'Savanna'
-                  ? ['armadillo', 'armadillo', 'horse', 'sheep', 'cow', 'villager']
+                  ? ['armadillo', 'horse', 'donkey', 'llama', 'sheep', 'cow', 'pig', 'chicken']
                   : biome === 'Pale Garden'
-                  ? ['pig', 'sheep', 'creaking']
-                  : biome === 'Oak Forest' || biome === 'Birch Forest'
-                  ? ['pig', 'sheep', 'wolf', 'fox', 'bee', 'chicken', 'rabbit']
+                  ? []
                   : biome === 'Jungle'
-                  ? ['panda', 'panda', 'chicken', 'pig', 'cat', 'frog']
-                  : biome === 'Snowy Taiga' || biome === 'Ice Spikes'
-                  ? ['polar_bear', 'wolf', 'fox', 'rabbit', 'sheep']
+                  ? ['panda', 'ocelot', 'parrot', 'chicken', 'pig', 'cow', 'sheep']
+                  : biome === 'Snowy Taiga'
+                  ? ['wolf', 'fox', 'rabbit', 'sheep', 'pig', 'cow']
+                  : biome === 'Ice Spikes'
+                  ? ['polar_bear', 'rabbit']
                   : biome === 'Alpine Peaks'
-                  ? ['goat', 'goat', 'sheep', 'wolf']
+                  ? ['goat', 'rabbit']
                   : biome === 'Swamp'
-                  ? ['frog', 'frog', 'pig', 'slime']
+                  ? ['frog', 'pig', 'sheep', 'cow', 'chicken']
                   : biome === 'Coastal Shallows'
-                  ? ['turtle', 'axolotl', 'drowned', 'guardian', 'chicken']
-                  : biome === 'Desert' || biome === 'Badlands'
-                  ? ['camel', 'armadillo', 'rabbit', 'chicken']
+                  ? ['turtle']
+                  : biome === 'Desert'
+                  ? ['camel', 'rabbit']
+                  : biome === 'Badlands'
+                  ? ['armadillo']
                   : ['pig', 'sheep', 'chicken', 'cow'];
-              const pick = passivePool[(Math.random() * passivePool.length) | 0];
-              if (difficulty === 'peaceful' && (pick === 'creaking' || pick === 'drowned' || pick === 'guardian' || pick === 'slime')) {
-                this.spawnMob('sheep', sx, sy + 0.1, sz);
-              } else {
+              if (passivePool.length > 0) {
+                const pick = passivePool[(Math.random() * passivePool.length) | 0];
                 this.spawnMob(pick, sx, sy + 0.1, sz);
               }
             }
@@ -2905,7 +4049,7 @@ export class MobManager {
         else if (p.kind === 'fireball' || p.kind === 'wither_skull') onExplode(p.x, p.y, p.z, 1.8);
         else if (p.kind === 'wind_charge') onWindBurst?.(p.x, p.y, p.z, p.fromPlayer);
         else if (p.kind === 'arrow') {
-          sound.playArrowHit(Boolean(p.isTrident));
+          sound.playArrowHit(Boolean(p.isTrident), { x: p.x, y: p.y, z: p.z, maxDist: 20 });
           if (p.fromPlayer) onBlockArrowHit?.(bx, by, bz);
         }
       } else {
@@ -2917,7 +4061,7 @@ export class MobManager {
                 const killed = this.damageMob(m, Math.max(0, actualDmg), p.x - p.vx, p.z - p.vz);
                 if (killed) onMobKilled?.(m, m.type === 'dragon' || m.type === 'wither' || m.type === 'warden' ? 300 : 6);
               }
-              if (p.kind === 'arrow') sound.playArrowHit(Boolean(p.isTrident));
+              if (p.kind === 'arrow') sound.playArrowHit(Boolean(p.isTrident), { x: p.x, y: p.y, z: p.z, maxDist: 20 });
               if (p.kind === 'fireball') onExplode(p.x, p.y, p.z, 1.4);
               if (p.kind === 'wind_charge') onWindBurst?.(p.x, p.y, p.z, true);
               hit = true;
@@ -2968,11 +4112,30 @@ export class MobManager {
         m.type === 'drowned' ||
         m.type === 'guardian' ||
         m.type === 'phantom' ||
-        m.type === 'pillager';
+        m.type === 'pillager' ||
+        m.type === 'bogged' ||
+        m.type === 'stray' ||
+        m.type === 'parched' ||
+        m.type === 'husk' ||
+        m.type === 'zombie_villager' ||
+        m.type === 'elder_guardian' ||
+        m.type === 'endermite' ||
+        m.type === 'silverfish' ||
+        m.type === 'evoker' ||
+        m.type === 'vindicator' ||
+        m.type === 'ravager' ||
+        m.type === 'vex' ||
+        m.type === 'piglin_brute' ||
+        m.type === 'zoglin' ||
+        m.type === 'camel_husk' ||
+        m.type === 'zombie_nautilus' ||
+        m.type === 'giant' ||
+        m.type === 'illusioner' ||
+        m.type === 'killer_bunny';
 
       if (
         m.hp <= 0 ||
-        (dist > 64 && m.type !== 'dragon' && m.type !== 'wither' && m.type !== 'warden') ||
+        (!m.tamed && dist > 42 && m.type !== 'dragon' && m.type !== 'wither' && m.type !== 'warden' && m.type !== 'elder_guardian') ||
         (isHostile && difficulty === 'peaceful' && m.type !== 'dragon')
       ) {
         this.scene.remove(m.group);
@@ -2980,7 +4143,11 @@ export class MobManager {
         continue;
       }
 
-      if ((m.type === 'zombie' || m.type === 'skeleton' || m.type === 'phantom') && world.dimension === 'overworld' && dayFactor > 0.78) {
+      if (
+        (m.type === 'zombie' || m.type === 'zombie_villager' || m.type === 'skeleton' || m.type === 'bogged' || m.type === 'stray' || m.type === 'phantom') &&
+        world.dimension === 'overworld' &&
+        dayFactor > 0.78
+      ) {
         m.hp -= 2.5 * dt;
         m.hurtTimer = 0.15;
       }
@@ -3006,7 +4173,7 @@ export class MobManager {
           m.attackCooldown = 3.2;
           const aimDir = new THREE.Vector3(playerPos.x - m.x, playerPos.y + 1.0 - m.y, playerPos.z - m.z).normalize();
           this.spawnFireball(new THREE.Vector3(m.x, m.y, m.z), aimDir, 15, 5, true);
-          sound.playDragonRoar();
+          sound.playDragonRoar({ x: m.x, y: m.y, z: m.z, maxDist: 56 });
         }
         continue;
       }
@@ -3015,28 +4182,41 @@ export class MobManager {
       let dirZ = 0;
       let speed = 0.7;
 
-      // Iron Golem & Snow Golem hunt nearby monsters!
+      // Iron Golem, Snow Golem & Copper Golem defend against nearby monsters!
       let monsterTarget: MobEntity | null = null;
-      if (m.type === 'iron_golem' || m.type === 'snow_golem') {
+      if (m.type === 'iron_golem' || m.type === 'snow_golem' || m.type === 'copper_golem') {
         let bestMD = 14;
         for (const other of this.mobs) {
           if (other.id === m.id || other.hp <= 0) continue;
           if (
             other.type === 'zombie' ||
+            other.type === 'zombie_villager' ||
+            other.type === 'husk' ||
             other.type === 'creeper' ||
             other.type === 'skeleton' ||
+            other.type === 'bogged' ||
+            other.type === 'stray' ||
+            other.type === 'parched' ||
             other.type === 'spider' ||
+            other.type === 'cave_spider' ||
             other.type === 'slime' ||
             other.type === 'witch' ||
             other.type === 'wither_skeleton' ||
             other.type === 'hoglin' ||
+            other.type === 'zoglin' ||
             other.type === 'magma_cube' ||
             other.type === 'drowned' ||
             other.type === 'pillager' ||
+            other.type === 'vindicator' ||
+            other.type === 'evoker' ||
+            other.type === 'ravager' ||
+            other.type === 'vex' ||
             other.type === 'breeze' ||
             other.type === 'creaking' ||
             other.type === 'phantom' ||
-            other.type === 'wither'
+            other.type === 'wither' ||
+            other.type === 'silverfish' ||
+            other.type === 'endermite'
           ) {
             const md = Math.hypot(other.x - m.x, other.z - m.z);
             if (md < bestMD) {
@@ -3050,15 +4230,22 @@ export class MobManager {
       const chases =
         !m.tamed &&
         ((m.type === 'zombie' ||
+          m.type === 'zombie_villager' ||
+          m.type === 'husk' ||
           m.type === 'creeper' ||
           m.type === 'skeleton' ||
+          m.type === 'bogged' ||
+          m.type === 'stray' ||
+          m.type === 'parched' ||
           m.type === 'slime' ||
           m.type === 'witch' ||
           m.type === 'piglin' ||
+          m.type === 'piglin_brute' ||
           m.type === 'blaze' ||
           m.type === 'ghast' ||
           m.type === 'wither_skeleton' ||
           m.type === 'hoglin' ||
+          m.type === 'zoglin' ||
           m.type === 'magma_cube' ||
           m.type === 'wither' ||
           m.type === 'warden' ||
@@ -3066,10 +4253,32 @@ export class MobManager {
           m.type === 'breeze' ||
           m.type === 'drowned' ||
           m.type === 'guardian' ||
+          m.type === 'elder_guardian' ||
           m.type === 'phantom' ||
           m.type === 'pillager' ||
-          (m.type === 'spider' && (isNight || m.aggro)) ||
-          ((m.type === 'enderman' || m.type === 'wolf' || m.type === 'bee' || m.type === 'polar_bear' || m.type === 'goat') && m.aggro)) &&
+          m.type === 'evoker' ||
+          m.type === 'vindicator' ||
+          m.type === 'ravager' ||
+          m.type === 'vex' ||
+          m.type === 'endermite' ||
+          m.type === 'silverfish' ||
+          m.type === 'camel_husk' ||
+          m.type === 'zombie_nautilus' ||
+          m.type === 'giant' ||
+          m.type === 'illusioner' ||
+          m.type === 'killer_bunny' ||
+          ((m.type === 'spider' || m.type === 'cave_spider') && (isNight || m.aggro)) ||
+          ((m.type === 'enderman' ||
+            m.type === 'wolf' ||
+            m.type === 'bee' ||
+            m.type === 'polar_bear' ||
+            m.type === 'goat' ||
+            m.type === 'dolphin' ||
+            m.type === 'llama' ||
+            m.type === 'trader_llama' ||
+            m.type === 'zombified_piglin' ||
+            m.type === 'nautilus') &&
+            m.aggro)) &&
           dist < 30);
 
       if (m.type === 'shulker') {
@@ -3082,14 +4291,14 @@ export class MobManager {
         const md = Math.hypot(mdx, mdz) || 1;
         dirX = mdx / md;
         dirZ = mdz / md;
-        speed = m.type === 'snow_golem' ? 1.2 : 1.9;
+        speed = m.type === 'snow_golem' ? 1.2 : m.type === 'copper_golem' ? 1.6 : 1.9;
         if (m.type === 'snow_golem' && md < 12 && m.attackCooldown <= 0) {
           m.attackCooldown = 1.4;
           const aim = new THREE.Vector3(mdx, monsterTarget.y + 0.8 - (m.y + 1.2), mdz).normalize();
           this.spawnSnowball(new THREE.Vector3(m.x, m.y + 1.2, m.z), aim, true, 16);
-        } else if (m.type === 'iron_golem' && md < 1.9 && m.attackCooldown <= 0) {
+        } else if ((m.type === 'iron_golem' || m.type === 'copper_golem') && md < 1.9 && m.attackCooldown <= 0) {
           m.attackCooldown = 1.1;
-          const killed = this.damageMob(monsterTarget, 12, m.x, m.z);
+          const killed = this.damageMob(monsterTarget, m.type === 'copper_golem' ? 5 : 12, m.x, m.z);
           if (killed) onMobKilled?.(monsterTarget, 4);
         }
       } else if (m.tamed) {
@@ -3101,14 +4310,40 @@ export class MobManager {
       } else if (chases) {
         dirX = dx / (dist || 1);
         dirZ = dz / (dist || 1);
-        if ((m.type === 'skeleton' || m.type === 'witch' || m.type === 'blaze' || m.type === 'ghast' || m.type === 'pillager' || m.type === 'breeze' || m.type === 'wither') && dist < 9) {
+        if (
+          (m.type === 'skeleton' ||
+            m.type === 'bogged' ||
+            m.type === 'stray' ||
+            m.type === 'parched' ||
+            m.type === 'witch' ||
+            m.type === 'blaze' ||
+            m.type === 'ghast' ||
+            m.type === 'pillager' ||
+            m.type === 'evoker' ||
+            m.type === 'illusioner' ||
+            m.type === 'llama' ||
+            m.type === 'trader_llama' ||
+            m.type === 'breeze' ||
+            m.type === 'wither') &&
+          dist < 9
+        ) {
           dirX = -dz / (dist || 1);
           dirZ = dx / (dist || 1);
         }
         speed =
-          m.type === 'spider' || m.type === 'enderman' || m.type === 'bee' || m.type === 'hoglin' || m.type === 'phantom' || m.type === 'breeze'
-            ? 2.9
-            : m.type === 'warden' || m.type === 'creaking'
+          m.type === 'spider' ||
+          m.type === 'cave_spider' ||
+          m.type === 'enderman' ||
+          m.type === 'bee' ||
+          m.type === 'hoglin' ||
+          m.type === 'zoglin' ||
+          m.type === 'phantom' ||
+          m.type === 'breeze' ||
+          m.type === 'vindicator' ||
+          m.type === 'vex' ||
+          m.type === 'killer_bunny'
+            ? 3.0
+            : m.type === 'warden' || m.type === 'creaking' || m.type === 'ravager' || m.type === 'piglin_brute'
             ? 2.7
             : difficulty === 'hard'
             ? 2.4
@@ -3120,20 +4355,62 @@ export class MobManager {
         dirX = Math.cos(m.wanderAngle);
         dirZ = Math.sin(m.wanderAngle);
         speed =
-          m.type === 'fox' || m.type === 'bee' || m.type === 'rabbit' || m.type === 'horse' || m.type === 'cat' || m.type === 'camel' || m.type === 'axolotl'
-            ? 1.35
-            : m.type === 'turtle' || m.type === 'armadillo'
+          m.type === 'fox' ||
+          m.type === 'bee' ||
+          m.type === 'rabbit' ||
+          m.type === 'horse' ||
+          m.type === 'donkey' ||
+          m.type === 'mule' ||
+          m.type === 'skeleton_horse' ||
+          m.type === 'zombie_horse' ||
+          m.type === 'cat' ||
+          m.type === 'ocelot' ||
+          m.type === 'camel' ||
+          m.type === 'axolotl' ||
+          m.type === 'dolphin' ||
+          m.type === 'allay' ||
+          m.type === 'parrot'
+            ? 1.45
+            : m.type === 'turtle' || m.type === 'armadillo' || m.type === 'sniffer'
             ? 0.5
-            : m.type === 'chicken' || m.type === 'frog'
-            ? 0.95
-            : 0.65;
+            : m.type === 'chicken' || m.type === 'frog' || m.type === 'bat'
+            ? 1.05
+            : 0.7;
       }
 
-      if (m.type === 'blaze' || m.type === 'ghast' || m.type === 'bee' || m.type === 'wither' || m.type === 'phantom') {
+      if (
+        m.type === 'blaze' ||
+        m.type === 'ghast' ||
+        m.type === 'happy_ghast' ||
+        m.type === 'ghastling' ||
+        m.type === 'bee' ||
+        m.type === 'wither' ||
+        m.type === 'phantom' ||
+        m.type === 'allay' ||
+        m.type === 'bat' ||
+        m.type === 'parrot' ||
+        m.type === 'vex'
+      ) {
         m.x += dirX * speed * dt;
         m.z += dirZ * speed * dt;
         const hover =
-          m.type === 'ghast' ? 6 : m.type === 'wither' ? 4.2 : m.type === 'phantom' ? (dist < 4 ? 1.8 : 7.5) : m.type === 'bee' ? 1.1 + Math.sin(m.walkPhase * 1.5) * 0.25 : 2.5;
+          m.type === 'ghast'
+            ? 6
+            : m.type === 'happy_ghast'
+            ? 5.2
+            : m.type === 'ghastling'
+            ? 2.6
+            : m.type === 'wither'
+            ? 4.2
+            : m.type === 'phantom'
+            ? dist < 4
+              ? 1.8
+              : 7.5
+            : m.type === 'bee' || m.type === 'allay' || m.type === 'vex'
+            ? 1.2 + Math.sin(m.walkPhase * 1.5) * 0.25
+            : m.type === 'bat' || m.type === 'parrot'
+            ? 2.0 + Math.sin(m.walkPhase * 1.2) * 0.4
+            : 2.5;
         const targetH = world.groundNear(m.x, m.z, m.y + 2) + hover;
         m.y += (targetH - m.y) * dt * 2.0;
       } else if (m.type === 'shulker') {
@@ -3153,15 +4430,37 @@ export class MobManager {
         }
 
         const inWater = world.isWater(Math.floor(m.x), Math.floor(m.y + 0.2), Math.floor(m.z));
+        const inLava = m.type === 'strider' && world.get(Math.floor(m.x), Math.floor(m.y - 0.1), Math.floor(m.z)) === ItemId.Lava;
         const gy = world.groundNear(m.x, m.z, m.y + 0.6);
 
         if ((m.type === 'slime' || m.type === 'magma_cube') && m.vy === 0 && Math.random() < dt * 2.2) m.vy = 5.4;
-        if ((m.type === 'rabbit' || m.type === 'frog') && m.vy === 0 && Math.random() < dt * 2.4) m.vy = 4.9;
+        if ((m.type === 'rabbit' || m.type === 'killer_bunny' || m.type === 'frog') && m.vy === 0 && Math.random() < dt * 2.4) m.vy = 4.9;
         if (m.type === 'breeze' && m.vy === 0 && Math.random() < dt * 2.5) m.vy = 7.4;
         if (m.type === 'goat' && m.vy === 0 && Math.random() < dt * 0.85) m.vy = 6.6;
-        if (inWater && m.type !== 'guardian' && m.type !== 'axolotl' && m.type !== 'drowned') m.vy = Math.min(2.4, m.vy + 14 * dt);
-        else if (inWater) m.vy = Math.min(1.6, Math.max(-1.0, m.vy + (Math.sin(m.walkPhase) * 2) * dt));
-        else m.vy -= 20 * dt;
+        const isAquatic =
+          m.type === 'guardian' ||
+          m.type === 'elder_guardian' ||
+          m.type === 'axolotl' ||
+          m.type === 'drowned' ||
+          m.type === 'cod' ||
+          m.type === 'salmon' ||
+          m.type === 'tropical_fish' ||
+          m.type === 'pufferfish' ||
+          m.type === 'squid' ||
+          m.type === 'glow_squid' ||
+          m.type === 'tadpole' ||
+          m.type === 'dolphin' ||
+          m.type === 'nautilus' ||
+          m.type === 'zombie_nautilus';
+        if (inLava) {
+          m.vy = 0;
+        } else if (inWater && !isAquatic) {
+          m.vy = Math.min(2.4, m.vy + 14 * dt);
+        } else if (inWater) {
+          m.vy = Math.min(1.6, Math.max(-1.0, m.vy + Math.sin(m.walkPhase) * 2 * dt));
+        } else {
+          m.vy -= 20 * dt;
+        }
         m.y += m.vy * dt;
         if (m.y <= gy) {
           m.y = gy;
@@ -3187,8 +4486,8 @@ export class MobManager {
         }
       }
       if (m.wings.length > 0) {
-        if (m.type === 'bee' || m.type === 'phantom') {
-          const flap = Math.sin(m.walkPhase * (m.type === 'bee' ? 8.0 : 2.5)) * 0.55;
+        if (m.type === 'bee' || m.type === 'phantom' || m.type === 'allay' || m.type === 'bat' || m.type === 'parrot' || m.type === 'vex') {
+          const flap = Math.sin(m.walkPhase * (m.type === 'bee' || m.type === 'allay' || m.type === 'vex' ? 8.0 : 3.2)) * 0.55;
           m.wings[0].rotation.z = flap;
           m.wings[1].rotation.z = -flap;
         } else {
@@ -3206,12 +4505,29 @@ export class MobManager {
       } else if (m.arms.length > 0 && m.type === 'breeze') {
         m.arms[0].rotation.y += dt * 4.5;
         m.arms[1].rotation.y -= dt * 5.8;
-      } else if (m.arms.length > 0 && (m.type === 'iron_golem' || m.type === 'piglin' || m.type === 'wither_skeleton' || m.type === 'warden' || m.type === 'pillager')) {
+      } else if (
+        m.arms.length > 0 &&
+        (m.type === 'iron_golem' ||
+          m.type === 'copper_golem' ||
+          m.type === 'piglin' ||
+          m.type === 'zombified_piglin' ||
+          m.type === 'piglin_brute' ||
+          m.type === 'wither_skeleton' ||
+          m.type === 'warden' ||
+          m.type === 'pillager' ||
+          m.type === 'vindicator' ||
+          m.type === 'allay' ||
+          m.type === 'vex')
+      ) {
         m.arms[0].rotation.x = Math.sin(m.walkPhase) * 0.55;
         m.arms[1].rotation.x = -Math.sin(m.walkPhase) * 0.55;
       } else if (m.arms.length > 0 && m.type !== 'enderman') {
         m.arms[0].rotation.x = -1.42 + Math.sin(m.walkPhase * 0.5) * 0.14;
         m.arms[1].rotation.x = -1.42 - Math.sin(m.walkPhase * 0.5) * 0.14;
+      }
+
+      if (m.type === 'illusioner') {
+        m.group.visible = Math.sin(m.walkPhase * 2.2) > -0.65;
       }
 
       if (m.type === 'creeper') {
@@ -3237,49 +4553,122 @@ export class MobManager {
       m.callTimer -= dt;
       if (m.callTimer <= 0) {
         m.callTimer = 5 + Math.random() * 10;
-        if (dist < 18) sound.playMobCall(m.type);
+        const maxCallDist = m.type === 'ghast' || m.type === 'warden' || m.type === 'wither' ? 32 : 16;
+        if (dist < maxCallDist) {
+          sound.playMobCall(m.type, { x: m.x, y: m.y + m.height * 0.5, z: m.z, maxDist: maxCallDist });
+        }
       }
 
       m.attackCooldown = Math.max(0, m.attackCooldown - dt);
       if (
-        (m.type === 'skeleton' || m.type === 'pillager' || m.type === 'witch' || m.type === 'blaze' || m.type === 'ghast' || m.type === 'wither' || m.type === 'shulker' || m.type === 'breeze' || (m.type === 'warden' && dist > 3.2)) &&
+        (m.type === 'skeleton' ||
+          m.type === 'bogged' ||
+          m.type === 'stray' ||
+          m.type === 'parched' ||
+          m.type === 'pillager' ||
+          m.type === 'illusioner' ||
+          m.type === 'evoker' ||
+          ((m.type === 'llama' || m.type === 'trader_llama') && m.aggro) ||
+          m.type === 'witch' ||
+          m.type === 'blaze' ||
+          m.type === 'ghast' ||
+          m.type === 'wither' ||
+          m.type === 'shulker' ||
+          m.type === 'breeze' ||
+          ((m.type === 'warden' || m.type === 'elder_guardian') && dist > 3.2)) &&
         dist < 20 &&
         dist > 2.0 &&
         m.attackCooldown <= 0
       ) {
-        m.attackCooldown = m.type === 'wither' ? 1.6 : m.type === 'warden' ? 4.2 : difficulty === 'hard' ? 1.8 : 2.6;
+        m.attackCooldown =
+          m.type === 'wither' ? 1.6 : m.type === 'warden' ? 4.2 : m.type === 'evoker' ? 3.8 : difficulty === 'hard' ? 1.8 : 2.6;
         const aimDir = new THREE.Vector3(playerPos.x - m.x, playerPos.y + 1.1 - (m.y + 1.4), playerPos.z - m.z).normalize();
         const shootOrig = new THREE.Vector3(m.x, m.y + (m.type === 'wither' ? 2.4 : m.type === 'warden' ? 1.7 : 1.4), m.z);
-        if (m.type === 'skeleton' || m.type === 'pillager') this.spawnArrow(shootOrig, aimDir, 14, false, difficulty === 'hard' ? 4 : 3);
-        else if (m.type === 'witch') this.spawnPotionProjectile(shootOrig, aimDir, difficulty === 'hard' ? 5 : 3);
-        else if (m.type === 'wither') this.spawnWitherSkull(shootOrig, aimDir, difficulty === 'hard' ? 8 : 6);
-        else if (m.type === 'shulker') this.spawnShulkerBullet(shootOrig, aimDir, 4);
-        else if (m.type === 'breeze') this.spawnWindCharge(shootOrig, aimDir, false, 15);
-        else if (m.type === 'warden') {
-          this.spawnSonicBoom(shootOrig, aimDir, difficulty === 'hard' ? 10 : 7);
-          sound.playWardenSonicBoom();
-        } else this.spawnFireball(shootOrig, aimDir, 11, m.type === 'ghast' ? 5 : 4);
+        if (
+          m.type === 'skeleton' ||
+          m.type === 'bogged' ||
+          m.type === 'stray' ||
+          m.type === 'parched' ||
+          m.type === 'pillager' ||
+          m.type === 'illusioner'
+        ) {
+          this.spawnArrow(shootOrig, aimDir, 14, false, difficulty === 'hard' ? 4 : 3);
+        } else if (m.type === 'evoker') {
+          if (this.mobs.filter((v) => v.type === 'vex').length < 3) {
+            this.spawnMob('vex', m.x + (Math.random() - 0.5) * 2, m.y + 1.2, m.z + (Math.random() - 0.5) * 2);
+          } else {
+            this.spawnSonicBoom(shootOrig, aimDir, 5);
+          }
+        } else if (m.type === 'llama' || m.type === 'trader_llama') {
+          this.spawnSnowball(shootOrig, aimDir, false, 15);
+        } else if (m.type === 'witch') {
+          this.spawnPotionProjectile(shootOrig, aimDir, difficulty === 'hard' ? 5 : 3);
+        } else if (m.type === 'wither') {
+          this.spawnWitherSkull(shootOrig, aimDir, difficulty === 'hard' ? 8 : 6);
+        } else if (m.type === 'shulker') {
+          this.spawnShulkerBullet(shootOrig, aimDir, 4);
+        } else if (m.type === 'breeze') {
+          this.spawnWindCharge(shootOrig, aimDir, false, 15);
+        } else if (m.type === 'warden' || m.type === 'elder_guardian') {
+          this.spawnSonicBoom(shootOrig, aimDir, m.type === 'elder_guardian' ? 6 : difficulty === 'hard' ? 10 : 7);
+          sound.playWardenSonicBoom({ x: m.x, y: m.y + 1.5, z: m.z, maxDist: 36 });
+        } else {
+          this.spawnFireball(shootOrig, aimDir, 11, m.type === 'ghast' ? 5 : 4);
+        }
       } else if (
         (m.type === 'zombie' ||
+          m.type === 'zombie_villager' ||
+          m.type === 'husk' ||
           m.type === 'spider' ||
+          m.type === 'cave_spider' ||
           m.type === 'slime' ||
           m.type === 'piglin' ||
+          m.type === 'piglin_brute' ||
           m.type === 'wither_skeleton' ||
           m.type === 'hoglin' ||
+          m.type === 'zoglin' ||
           m.type === 'magma_cube' ||
           m.type === 'warden' ||
           m.type === 'creaking' ||
           m.type === 'drowned' ||
           m.type === 'guardian' ||
+          m.type === 'elder_guardian' ||
           m.type === 'phantom' ||
-          ((m.type === 'enderman' || m.type === 'wolf' || m.type === 'bee' || m.type === 'polar_bear' || m.type === 'goat') && m.aggro && !m.tamed)) &&
-        dist < (m.type === 'warden' ? 2.4 : 1.45) &&
-        Math.abs(playerPos.y - m.y) < 2.2 &&
+          m.type === 'vindicator' ||
+          m.type === 'ravager' ||
+          m.type === 'vex' ||
+          m.type === 'endermite' ||
+          m.type === 'silverfish' ||
+          m.type === 'camel_husk' ||
+          m.type === 'zombie_nautilus' ||
+          m.type === 'giant' ||
+          m.type === 'killer_bunny' ||
+          m.type === 'pufferfish' ||
+          ((m.type === 'enderman' ||
+            m.type === 'wolf' ||
+            m.type === 'bee' ||
+            m.type === 'polar_bear' ||
+            m.type === 'goat' ||
+            m.type === 'dolphin' ||
+            m.type === 'zombified_piglin' ||
+            m.type === 'nautilus') &&
+            m.aggro &&
+            !m.tamed)) &&
+        dist < (m.type === 'warden' || m.type === 'giant' || m.type === 'ravager' ? 2.6 : 1.45) &&
+        Math.abs(playerPos.y - m.y) < (m.type === 'giant' ? 4.5 : 2.2) &&
         m.attackCooldown <= 0
       ) {
         m.attackCooldown = 1.1;
         const baseDmg =
-          m.type === 'warden' ? 11 : m.type === 'hoglin' || m.type === 'wither_skeleton' || m.type === 'creaking' ? 6 : m.type === 'enderman' || m.type === 'piglin' || m.type === 'polar_bear' || m.type === 'guardian' ? 5 : 3;
+          m.type === 'warden' || m.type === 'giant'
+            ? 11
+            : m.type === 'ravager' || m.type === 'piglin_brute' || m.type === 'vindicator'
+            ? 8
+            : m.type === 'hoglin' || m.type === 'zoglin' || m.type === 'wither_skeleton' || m.type === 'creaking' || m.type === 'elder_guardian' || m.type === 'killer_bunny'
+            ? 6
+            : m.type === 'enderman' || m.type === 'piglin' || m.type === 'zombified_piglin' || m.type === 'polar_bear' || m.type === 'guardian'
+            ? 5
+            : 3;
         const dmg = difficulty === 'hard' ? baseDmg + 2 : difficulty === 'easy' ? Math.max(1, baseDmg - 1) : baseDmg;
         onHitPlayer(dmg);
       }

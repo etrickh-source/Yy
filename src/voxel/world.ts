@@ -259,18 +259,7 @@ export class VoxelWorld {
 
   getBiomeAt(x: number, z: number): BiomeName {
     if (this.dimension === 'nether') {
-      const wx = Math.floor(x);
-      const wz = Math.floor(z);
-      const n = this.noise;
-      const basaltNoise = n.fbm2((wx - 220) / 28, (wz - 420) / 28, 2);
-      const crimsonNoise = n.fbm2((wx + 320) / 34, (wz - 180) / 34, 2);
-      const warpedNoise = n.fbm2((wx - 120) / 34, (wz + 410) / 34, 2);
-      const soulNoise = n.fbm2((wx - 500) / 36, (wz + 300) / 36, 2);
-      if (basaltNoise > 0.65) return 'Basalt Deltas';
-      if (warpedNoise > 0.58) return 'Warped Forest';
-      if (crimsonNoise > 0.56) return 'Crimson Forest';
-      if (soulNoise > 0.62) return 'Soul Sand Valley';
-      return 'Nether Wastes';
+      return this.noise.getNetherBiome(Math.floor(x), Math.floor(z));
     }
     if (this.dimension === 'end') return 'The End';
     return this.noise.sampleColumn(Math.floor(x), Math.floor(z)).biome;
@@ -587,10 +576,7 @@ export class VoxelWorld {
         const wz = cz * CS + lz;
         const floorH = Math.floor(11 + n.fbm2(wx / 26, wz / 26, 3) * 10);
         const ceilH = Math.floor(33 + n.fbm2((wx + 200) / 28, (wz - 200) / 28, 3) * 9);
-        const soulNoise = n.fbm2((wx - 500) / 36, (wz + 300) / 36, 2);
-        const crimsonNoise = n.fbm2((wx + 320) / 34, (wz - 180) / 34, 2);
-        const warpedNoise = n.fbm2((wx - 120) / 34, (wz + 410) / 34, 2);
-        const basaltNoise = n.fbm2((wx - 220) / 28, (wz - 420) / 28, 2);
+        const nBiome = n.getNetherBiome(wx, wz);
 
         for (let y = 0; y < H; y++) {
           let b = ItemId.Air;
@@ -598,14 +584,14 @@ export class VoxelWorld {
             b = ItemId.Bedrock;
           } else if (y <= floorH) {
             const oreR = n.hash3(wx * 3, y * 5, wz * 7);
-            if (basaltNoise > 0.65 && y >= floorH - 2 && y > LAVA_SEA) b = ItemId.Basalt;
-            else if (y === floorH && warpedNoise > 0.58 && y > LAVA_SEA + 1) b = ItemId.WarpedNylium;
-            else if (y === floorH && crimsonNoise > 0.56 && y > LAVA_SEA + 1) b = ItemId.CrimsonNylium;
-            else if (y === floorH && soulNoise > 0.62 && y <= LAVA_SEA + 3) b = ItemId.SoulSand;
+            if (nBiome === 'Basalt Deltas' && y >= floorH - 2 && y > LAVA_SEA) b = ItemId.Basalt;
+            else if (y === floorH && nBiome === 'Warped Forest' && y > LAVA_SEA + 1) b = ItemId.WarpedNylium;
+            else if (y === floorH && nBiome === 'Crimson Forest' && y > LAVA_SEA + 1) b = ItemId.CrimsonNylium;
+            else if (y === floorH && nBiome === 'Soul Sand Valley' && y > LAVA_SEA) b = ItemId.SoulSand;
             else if (y === floorH && y <= LAVA_SEA + 2 && oreR > 0.72) {
               b = ItemId.MagmaBlock;
               lights.push({ x: wx + 0.5, y: y + 0.5, z: wz + 0.5, level: 10 });
-            } else if (y === floorH && soulNoise > 0.72 && oreR < 0.08) b = ItemId.BoneBlock;
+            } else if (y === floorH && nBiome === 'Soul Sand Valley' && oreR < 0.08) b = ItemId.BoneBlock;
             else if (y <= 7 && oreR > 0.992) b = ItemId.AncientDebris;
             else if (oreR > 0.945) b = ItemId.QuartzOre;
             else if (oreR < 0.03 && y > 4) b = ItemId.GoldOre;
@@ -636,7 +622,7 @@ export class VoxelWorld {
         }
 
         // Basalt Delta pillars
-        if (basaltNoise > 0.71 && floorH > LAVA_SEA && n.hash2(wx * 5, wz * 7) > 0.78) {
+        if (nBiome === 'Basalt Deltas' && floorH > LAVA_SEA && n.hash2(wx * 5, wz * 7) > 0.84) {
           const ph = 2 + ((n.hash2(wx, wz) * 4) | 0);
           for (let dy = 1; dy <= ph && floorH + dy < ceilH - 1; dy++) {
             data[this.ix(lx, floorH + dy, lz)] = ItemId.Basalt;
@@ -770,8 +756,8 @@ export class VoxelWorld {
         }
 
         // Glowstone cavern ceilings, Dripstone, Lush Caves & Deep Dark Sculk
-        const deepDark = n.fbm2((wx + 700) / 30, (wz + 700) / 30, 2) > 0.62;
-        const lushCave = n.profile.archetype === 'lush' || n.fbm2((wx - 620) / 32, (wz + 420) / 32, 2) > 0.64;
+        const deepDark = n.fbm2((wx + 700) / 64, (wz + 700) / 64, 2) > 0.62;
+        const lushCave = n.profile.archetype === 'lush' || n.fbm2((wx - 620) / 68, (wz + 420) / 68, 2) > 0.64;
         for (let y = 3; y < h - 4; y++) {
           const cur = data[this.ix(lx, y, lz)];
           const above = data[this.ix(lx, y + 1, lz)];
@@ -854,10 +840,10 @@ export class VoxelWorld {
       this.placeSeedLandmark(cx, cz, data, lights, n.profile.landmark);
     } else if (Math.abs(cx - spCx) > 1 || Math.abs(cz - spCz) > 1) {
       const structRoll = rng();
-      if (structRoll > 0.93 && midHeight > SEA + 2) {
+      if (structRoll > 0.965 && midHeight > SEA + 2) {
         if (midBiome === 'Desert') this.placeSeedLandmark(cx, cz, data, lights, 'desert_pyramid');
-        else if (midBiome === 'Plains') this.placeSeedLandmark(cx, cz, data, lights, 'village');
-        else if (structRoll > 0.975) this.placeSeedLandmark(cx, cz, data, lights, 'stronghold');
+        else if (midBiome === 'Plains' || midBiome === 'Savanna') this.placeSeedLandmark(cx, cz, data, lights, 'village');
+        else if (structRoll > 0.985) this.placeSeedLandmark(cx, cz, data, lights, 'stronghold');
         else this.placeSeedLandmark(cx, cz, data, lights, 'ruined_portal');
       }
     }
@@ -987,7 +973,7 @@ export class VoxelWorld {
               data[this.ix(lx + 1, h + th - 2, lz)] = ItemId.Beehive;
             }
           }
-        } else if ((biome === 'Oak Forest' || biome === 'Jungle' || biome === 'Cherry Grove') && r > treeChance - 0.004 && distSpawn > 3.5 && h + 2 < H) {
+        } else if ((biome === 'Oak Forest' || biome === 'Jungle') && r > treeChance - 0.004 && distSpawn > 3.5 && h + 2 < H) {
           data[this.ix(lx, h + 1, lz)] = ItemId.Log;
           data[this.ix(lx, h + 2, lz)] = ItemId.AzaleaLeaves;
         } else if (h + 1 < H && !data[this.ix(lx, h + 1, lz)]) {

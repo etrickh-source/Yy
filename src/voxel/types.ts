@@ -1767,7 +1767,7 @@ export function resolveMinecraftSeed(rawInput: string | number | undefined | nul
       spawnBiomeHint: 'Desert', landmark: 'desert_pyramid',
     };
   }
-  if (lower === 'nether' || lower === 'portal') {
+  if (lower === 'nether' || lower === 'the nether' || lower === 'portal') {
     return {
       seedRaw: raw, numericSeed, seed64,
       label: 'Ruined Nether Gate', archetype: 'nether',
@@ -1799,7 +1799,7 @@ export function resolveMinecraftSeed(rawInput: string | number | undefined | nul
       spawnBiomeHint: 'Badlands', landmark: 'desert_pyramid',
     };
   }
-  if (lower === 'stronghold' || lower === 'end') {
+  if (lower === 'stronghold' || lower === 'end' || lower === 'the end') {
     return {
       seedRaw: raw, numericSeed, seed64,
       label: 'Stronghold & End Portal', archetype: 'stronghold',
