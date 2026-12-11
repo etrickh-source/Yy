@@ -640,11 +640,9 @@ export class VRMenuSystem {
       ctx.fillStyle = '#fbbf24';
       ctx.font = '16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
-        this.signedIn && this.usernameReady
-          ? `Player: ${this.username}  ·  Voice Chat Ready`
-          : this.signedIn
-          ? 'Enter your username on the launcher screen to join Multiplayer!'
-          : 'Sign in with Google on the launcher screen to play Multiplayer!',
+        this.usernameReady
+          ? `Player: ${this.username}  ·  Multiplayer & Voice Ready`
+          : 'Connecting to Multiplayer Lobby...',
         384,
         504
       );
@@ -1197,11 +1195,9 @@ export class VRMenuSystem {
       ctx.fillStyle = '#9ca3af';
       ctx.font = '16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
-        !this.signedIn
-          ? 'Sign in with Google on the launcher screen to play multiplayer'
-          : !this.usernameReady
-          ? 'Enter your username on the launcher screen before joining'
-          : `${this.username}  ·  ${combinedPlayers.length} ${combinedPlayers.length === 1 ? 'player' : 'players'} online`,
+        this.usernameReady
+          ? `${this.username}  ·  ${combinedPlayers.length} ${combinedPlayers.length === 1 ? 'player' : 'players'} online`
+          : 'Connecting to multiplayer lobby...',
         42,
         82
       );
@@ -1285,17 +1281,11 @@ export class VRMenuSystem {
         listStartY = 176;
       }
 
-      if (!this.signedIn || !this.usernameReady) {
+      if (!this.usernameReady) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#9ca3af';
         ctx.font = '20px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(
-          !this.signedIn
-            ? 'Sign in with Google on the launcher screen to see and join players.'
-            : 'Enter your username on the launcher screen to join Multiplayer.',
-          384,
-          290
-        );
+        ctx.fillText('Connecting to multiplayer lobby...', 384, 290);
       } else if (combinedPlayers.length === 0) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#9ca3af';

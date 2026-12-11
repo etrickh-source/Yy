@@ -54,6 +54,52 @@ import {
 } from './voxel/types';
 
 const SHARED_APP_URL = 'https://ais-pre-dhb7jvtnjoydvjqak3eliy-871337976037.us-east1.run.app';
+const GUEST_UID_KEY = 'voxelcraft_guest_uid_v1';
+const GUEST_NAME_KEY = 'voxelcraft_guest_name_v1';
+
+function getOrCreateGuestUid(): string {
+  try {
+    const existing = localStorage.getItem(GUEST_UID_KEY)?.trim() || '';
+    if (/^[a-zA-Z0-9_\-]{6,64}$/.test(existing)) {
+      return existing;
+    }
+  } catch {
+    // ignore storage restriction
+  }
+  const suffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 14)
+      : `${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-6)}`;
+  const created = `guest_${suffix}`;
+  try {
+    localStorage.setItem(GUEST_UID_KEY, created);
+  } catch {
+    // ignore storage restriction
+  }
+  return created;
+}
+
+function getSavedGuestName(guestUid: string): string {
+  try {
+    const raw = localStorage.getItem(GUEST_NAME_KEY);
+    if (raw && raw.trim()) {
+      return sanitizeDisplayName(raw, 'Player');
+    }
+  } catch {
+    // ignore storage restriction
+  }
+  return `Player_${guestUid.slice(-4).toUpperCase()}`;
+}
+
+function persistGuestName(name: string): string {
+  const cleaned = sanitizeDisplayName(name, 'Player');
+  try {
+    localStorage.setItem(GUEST_NAME_KEY, cleaned);
+  } catch {
+    // ignore storage restriction
+  }
+  return cleaned;
+}
 
 function getPublicShareBaseUrl(): string {
   if (typeof window !== 'undefined') {
@@ -78,19 +124,19 @@ function formatFirebaseAuthError(err: unknown): string | null {
 
   if (code === 'auth/unauthorized-domain' || /unauthorized-domain/i.test(rawMessage)) {
     const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-    return `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains (project: gen-lang-client-0697286427).`;
+    return `Domain "${host}" is not authorized for optional Google Cloud Sign-In. You can still play and use multiplayer as a guest, or add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
   }
 
   if (code === 'auth/popup-blocked' || /popup-blocked/i.test(rawMessage)) {
-    return 'Google Sign-In pop-up was blocked by your browser. Please allow pop-ups for this site and try again.';
+    return 'Google Sign-In pop-up was blocked by your browser. Please allow pop-ups for optional cloud saves or continue as a guest.';
   }
 
   if (code === 'auth/web-storage-unsupported' || /web-storage-unsupported/i.test(rawMessage)) {
-    return 'Browser storage/cookies for Google Sign-In are blocked in this embedded frame. Open the app directly in its own tab or enable third-party cookies.';
+    return 'Browser storage/cookies for Google Sign-In are blocked in this embedded frame. You can still play multiplayer as a guest.';
   }
 
   if (code === 'auth/network-request-failed' || /network-request-failed/i.test(rawMessage)) {
-    return 'Network error while connecting to Google Sign-In. Check your connection and try again.';
+    return 'Network error while connecting to Google Sign-In. Check your connection or continue as a guest.';
   }
 
   return rawMessage || 'Google sign-in failed.';
@@ -107,6 +153,11 @@ export default function App() {
     };
   })());
 
+  const [guestUid] = useState<string>(() => getOrCreateGuestUid());
+  const [guestName, setGuestName] = useState<string>(() => getSavedGuestName(guestUid));
+  const guestNameRef = useRef(guestName);
+  guestNameRef.current = guestName;
+
   const [status, setStatus] = useState<VRStatusState>({
     vrSupported: false,
     inVR: false,
@@ -115,7 +166,7 @@ export default function App() {
   });
   const [mpStatus, setMpStatus] = useState<MultiplayerStatusState>({
     connected: false,
-    usernameReady: false,
+    usernameReady: true,
     roomId: '',
     isHost: true,
     peerCount: 1,
@@ -137,7 +188,7 @@ export default function App() {
   const [worldsCount, setWorldsCount] = useState(0);
 
   const [profile, setProfile] = useState<PlayerProfileRecord | null>(null);
-  const [usernameInput, setUsernameInput] = useState('');
+  const [usernameInput, setUsernameInput] = useState(() => guestName);
   const [editingUsername, setEditingUsername] = useState(false);
   const [usernameBusy, setUsernameBusy] = useState(false);
   const [openSessions, setOpenSessions] = useState<ActiveSessionRecord[]>([]);
@@ -153,14 +204,19 @@ export default function App() {
       const msg = formatFirebaseAuthError(err);
       if (msg) setCloudError(msg);
     });
+    const fallbackTimer = window.setTimeout(() => {
+      if (active) setAuthReady(true);
+    }, 1000);
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       if (!active) return;
+      window.clearTimeout(fallbackTimer);
       if (nextUser) setCloudError(null);
       setUser(nextUser);
       setAuthReady(true);
     });
     return () => {
       active = false;
+      window.clearTimeout(fallbackTimer);
       unsub();
     };
   }, []);
@@ -177,23 +233,31 @@ export default function App() {
       onFlatSnapshot: (nextFlat) => setFlatSnap(nextFlat),
     });
     engineRef.current = engine;
+    engine.setAuthIdentity(guestUid, guestNameRef.current, '', true);
 
     return () => {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [guestUid]);
 
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified) {
+    if (!authReady) return;
+
+    if (!user || !user.emailVerified) {
       setProfile(null);
-      setUsernameInput('');
-      setEditingUsername(false);
+      setUsernameInput(guestNameRef.current);
       setOpenSessions([]);
       setOnlineProfiles([]);
       setFirestoreInvites([]);
-      engineRef.current?.setAuthIdentity('', 'Steve', '', false);
+      engineRef.current?.setAuthIdentity(guestUid, guestNameRef.current, '', true);
       engineRef.current?.setFriendsAndInvites([], [], []);
+      if (pendingUrlParamsRef.current.joinRoom && engineRef.current) {
+        const roomId = pendingUrlParamsRef.current.joinRoom;
+        pendingUrlParamsRef.current.joinRoom = undefined;
+        window.history.replaceState({}, '', window.location.pathname);
+        void engineRef.current.joinFriendRoom(roomId);
+      }
       return;
     }
 
@@ -210,6 +274,8 @@ export default function App() {
         if (cancelled || !engineRef.current) return;
 
         if (existingProf && existingProf.usernameSet) {
+          const synced = persistGuestName(existingProf.displayName);
+          setGuestName(synced);
           setProfile(existingProf);
           setUsernameInput(existingProf.displayName);
           setEditingUsername(false);
@@ -220,10 +286,10 @@ export default function App() {
             true
           );
         } else {
+          const fallbackName = guestNameRef.current || sanitizeDisplayName(user.displayName, 'Player');
           setProfile(existingProf);
-          setUsernameInput('');
-          setEditingUsername(true);
-          engineRef.current.setAuthIdentity(user.uid, 'Player', existingProf?.friendCode || '', false);
+          setUsernameInput(fallbackName);
+          engineRef.current.setAuthIdentity(user.uid, fallbackName, existingProf?.friendCode || '', true);
         }
 
         const { worldsToUpload, mergedCount } = engineRef.current.syncCloudSaves(cloudWorlds, cloudSettings);
@@ -237,7 +303,7 @@ export default function App() {
           await saveCloudSettings(engineRef.current.getSettings());
         }
 
-        if (existingProf?.usernameSet && pendingUrlParamsRef.current.joinRoom && !cancelled) {
+        if (pendingUrlParamsRef.current.joinRoom && !cancelled) {
           const roomId = pendingUrlParamsRef.current.joinRoom;
           pendingUrlParamsRef.current.joinRoom = undefined;
           window.history.replaceState({}, '', window.location.pathname);
@@ -253,6 +319,8 @@ export default function App() {
             // keep plain string
           }
           setCloudError(msg);
+          // Keep multiplayer working with guest/local name even if optional cloud sync fails
+          engineRef.current?.setAuthIdentity(user.uid, guestNameRef.current, '', true);
         }
       }
     })();
@@ -260,12 +328,16 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authReady, user]);
+  }, [authReady, user, guestUid]);
 
-  const usernameReady = Boolean(user && user.emailVerified && profile?.usernameSet);
+  const isSignedInVerified = Boolean(user && user.emailVerified);
+  const activeUid = isSignedInVerified && user ? user.uid : guestUid;
+  const activeDisplayName =
+    isSignedInVerified && profile?.usernameSet ? profile.displayName : guestName;
+  const usernameReady = Boolean(activeUid && activeDisplayName);
 
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified || !usernameReady) {
+    if (!authReady || !isSignedInVerified) {
       setOpenSessions([]);
       setOnlineProfiles([]);
       setFirestoreInvites([]);
@@ -298,21 +370,20 @@ export default function App() {
       unsubInvites();
       window.clearInterval(timer);
     };
-  }, [authReady, user, usernameReady]);
+  }, [authReady, isSignedInVerified]);
 
   const activePlayersList = useMemo<LobbyPlayerInfo[]>(() => {
-    if (!user || !usernameReady) return [];
     const byUid = new Map<string, LobbyPlayerInfo>();
 
-    // Live WebSocket players are authoritative for real-time status & room occupancy
+    // Live WebSocket players are authoritative for real-time status & room occupancy (works without sign-in)
     for (const lp of mpStatus.lobbyPlayers) {
-      if (lp.uid === user.uid) continue;
+      if (lp.uid === activeUid) continue;
       byUid.set(lp.uid, lp);
     }
 
-    // Supplement with Firestore open sessions if not yet represented in WS
+    // Supplement with Firestore open sessions when signed in
     for (const sess of openSessions) {
-      if (sess.ownerId === user.uid) continue;
+      if (sess.ownerId === activeUid) continue;
       if (!byUid.has(sess.ownerId)) {
         byUid.set(sess.ownerId, {
           uid: sess.ownerId,
@@ -331,9 +402,9 @@ export default function App() {
       }
     }
 
-    // Supplement with recently online Firestore profiles
+    // Supplement with recently online Firestore profiles when signed in
     for (const op of onlineProfiles) {
-      if (op.uid === user.uid) continue;
+      if (op.uid === activeUid) continue;
       if (!byUid.has(op.uid)) {
         byUid.set(op.uid, {
           uid: op.uid,
@@ -348,7 +419,7 @@ export default function App() {
       const sb = b.roomId ? 0 : 1;
       return sa - sb || a.displayName.localeCompare(b.displayName);
     });
-  }, [user, usernameReady, mpStatus.lobbyPlayers, openSessions, onlineProfiles]);
+  }, [activeUid, mpStatus.lobbyPlayers, openSessions, onlineProfiles]);
 
   useEffect(() => {
     if (!engineRef.current) return;
@@ -430,7 +501,7 @@ export default function App() {
 
   const handleSaveUsername = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !user.emailVerified || usernameBusy) return;
+    if (usernameBusy) return;
     const cleaned = sanitizeDisplayName(usernameInput, '');
     if (!cleaned) {
       setMpFeedback({ kind: 'err', text: 'Please enter a username (at least 1 character).' });
@@ -439,21 +510,31 @@ export default function App() {
     setUsernameBusy(true);
     setMpFeedback(null);
     try {
-      const updated = await ensurePlayerProfile(cleaned, true);
-      if (updated) {
-        setProfile(updated);
-        setUsernameInput(updated.displayName);
-        setEditingUsername(false);
-        engineRef.current?.setAuthIdentity(updated.uid, updated.displayName, updated.friendCode, true);
-        setMpFeedback({ kind: 'ok', text: `Username set to "${updated.displayName}". You can now join or host!` });
-        sound.playClick();
+      const saved = persistGuestName(cleaned);
+      setGuestName(saved);
+      setUsernameInput(saved);
+      setEditingUsername(false);
 
-        if (pendingUrlParamsRef.current.joinRoom) {
-          const roomId = pendingUrlParamsRef.current.joinRoom;
-          pendingUrlParamsRef.current.joinRoom = undefined;
-          window.history.replaceState({}, '', window.location.pathname);
-          void engineRef.current?.joinFriendRoom(roomId);
+      if (isSignedInVerified && user) {
+        const updated = await ensurePlayerProfile(saved, true).catch(() => null);
+        if (updated) {
+          setProfile(updated);
+          engineRef.current?.setAuthIdentity(updated.uid, updated.displayName, updated.friendCode, true);
+        } else {
+          engineRef.current?.setAuthIdentity(user.uid, saved, profile?.friendCode || '', true);
         }
+      } else {
+        engineRef.current?.setAuthIdentity(guestUid, saved, '', true);
+      }
+
+      setMpFeedback({ kind: 'ok', text: `Username set to "${saved}".` });
+      sound.playClick();
+
+      if (pendingUrlParamsRef.current.joinRoom) {
+        const roomId = pendingUrlParamsRef.current.joinRoom;
+        pendingUrlParamsRef.current.joinRoom = undefined;
+        window.history.replaceState({}, '', window.location.pathname);
+        void engineRef.current?.joinFriendRoom(roomId);
       }
     } catch (err) {
       setMpFeedback({
@@ -479,10 +560,6 @@ export default function App() {
   };
 
   const handleJoinRoom = (roomId: string, inviteId?: string) => {
-    if (!usernameReady) {
-      setMpFeedback({ kind: 'err', text: 'Enter and save your username first before joining a world.' });
-      return;
-    }
     sound.playClick();
     void engineRef.current?.joinFriendRoom(roomId, inviteId);
     setMpFeedback({
@@ -612,7 +689,7 @@ export default function App() {
               </p>
             </div>
 
-            {/* Cloud Saves, Multiplayer & Spatial Voice (Firebase Auth + Firestore) */}
+            {/* Multiplayer, Spatial Voice & Optional Cloud Saves */}
             <div className="mt-5 pt-4 border-t border-white/10">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -621,38 +698,37 @@ export default function App() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-stone-100">
-                      {!user
-                        ? 'Sign in to Use Multiplayer'
-                        : usernameReady
+                      {isSignedInVerified
                         ? 'Cloud Saves & Multiplayer Ready'
-                        : 'Set a Username to Use Multiplayer'}
+                        : 'Multiplayer & Local Saves Ready'}
                     </div>
                     <div className="text-[11px] text-stone-400 truncate">
-                      {user
-                        ? `${usernameReady ? profile?.displayName : user.email || 'Signed in'} · ${worldsCount} saved ${
+                      {isSignedInVerified
+                        ? `${activeDisplayName} · ${worldsCount} saved ${worldsCount === 1 ? 'world' : 'worlds'}`
+                        : `Playing as ${activeDisplayName} · ${worldsCount} local ${
                             worldsCount === 1 ? 'world' : 'worlds'
-                          }`
-                        : 'Sign in with Google and pick a username to see who is playing and join'}
+                          } · Sign-in optional for cloud backup`}
                     </div>
                   </div>
                 </div>
 
-                {authReady &&
-                  (user ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => engineRef.current?.toggleVoiceMute()}
-                        title={mpStatus.voiceMuted ? 'Unmute Voice Chat Mic' : 'Mute Voice Chat Mic'}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                          mpStatus.voiceMuted
-                            ? 'bg-rose-950/60 border-rose-500/35 text-rose-200 hover:bg-rose-950'
-                            : 'bg-[#1b2230] border-white/12 text-emerald-300 hover:bg-[#252e40]'
-                        }`}
-                      >
-                        {mpStatus.voiceMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                        <span>{mpStatus.voiceMuted ? 'Mic Muted' : 'Voice Live'}</span>
-                      </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.toggleVoiceMute()}
+                    title={mpStatus.voiceMuted ? 'Unmute Voice Chat Mic' : 'Mute Voice Chat Mic'}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                      mpStatus.voiceMuted
+                        ? 'bg-rose-950/60 border-rose-500/35 text-rose-200 hover:bg-rose-950'
+                        : 'bg-[#1b2230] border-white/12 text-emerald-300 hover:bg-[#252e40]'
+                    }`}
+                  >
+                    {mpStatus.voiceMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                    <span>{mpStatus.voiceMuted ? 'Mic Muted' : 'Voice Live'}</span>
+                  </button>
+
+                  {authReady &&
+                    (isSignedInVerified ? (
                       <button
                         type="button"
                         onClick={handleSignOut}
@@ -662,182 +738,180 @@ export default function App() {
                         <LogOut className="w-3.5 h-3.5" />
                         <span>Sign Out</span>
                       </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleSignIn}
-                      disabled={authBusy}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-stone-950 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      {authBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
-                      <span>Sign in with Google</span>
-                    </button>
-                  ))}
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSignIn}
+                        disabled={authBusy}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1b2230] hover:bg-[#252e40] border border-sky-400/35 text-sky-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {authBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
+                        <span>Cloud Sign-In</span>
+                      </button>
+                    ))}
+                </div>
               </div>
               {cloudError && <div className="mt-2 text-xs text-rose-400 break-words">{cloudError}</div>}
 
-              {/* Username Setup & Players Playing Now Panel */}
-              {user && user.emailVerified && (
-                <div className="mt-4 p-3.5 rounded-xl bg-[#161c27] border border-white/10 space-y-3">
-                  {(!usernameReady || editingUsername) ? (
-                    <form onSubmit={handleSaveUsername} className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-amber-300">
-                          {usernameReady ? 'Change Your Multiplayer Username' : 'Enter a Username to Use Multiplayer'}
-                        </div>
-                        {usernameReady && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingUsername(false);
-                              setUsernameInput(profile?.displayName || '');
-                            }}
-                            className="text-[11px] text-stone-400 hover:text-stone-200 cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                        )}
+              {/* Username & Players Playing Now Panel (Always Available, No Sign-In Required) */}
+              <div className="mt-4 p-3.5 rounded-xl bg-[#161c27] border border-white/10 space-y-3">
+                {(!usernameReady || editingUsername) ? (
+                  <form onSubmit={handleSaveUsername} className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-semibold text-amber-300">
+                        Change Your Multiplayer Username
                       </div>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={usernameInput}
-                          onChange={(e) => setUsernameInput(e.target.value)}
-                          placeholder="Enter your username..."
-                          maxLength={24}
-                          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#0f131b] border border-white/14 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400"
-                        />
-                        <button
-                          type="submit"
-                          disabled={usernameBusy || !usernameInput.trim()}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:bg-[#222a38] disabled:text-stone-500 text-stone-950 text-xs font-bold transition-colors cursor-pointer disabled:cursor-not-allowed"
-                        >
-                          {usernameBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                          <span>Save Username</span>
-                        </button>
-                      </div>
-                      {mpFeedback && (
-                        <div
-                          className={`text-xs ${
-                            mpFeedback.kind === 'err' ? 'text-rose-400' : 'text-emerald-400'
-                          } break-words`}
-                        >
-                          {mpFeedback.text}
-                        </div>
-                      )}
-                    </form>
-                  ) : (
-                    <>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Users className="w-4 h-4 text-emerald-400 shrink-0" />
-                          <span className="text-xs font-semibold text-stone-100">Players Playing Now</span>
-                          <span className="text-[11px] text-stone-400 truncate">
-                            · Playing as <strong className="text-amber-300">{profile?.displayName}</strong>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setUsernameInput(profile?.displayName || '');
-                              setEditingUsername(true);
-                            }}
-                            title="Change username"
-                            className="p-1 rounded-md text-stone-400 hover:text-amber-300 hover:bg-white/5 cursor-pointer"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                          </button>
-                          {mpStatus.roomId && (
-                            <span className="text-[11px] text-emerald-300 font-medium">
-                              · {mpStatus.isHost ? 'Hosting' : 'Joined'} ({mpStatus.peerCount} online)
-                            </span>
-                          )}
-                        </div>
+                      {usernameReady && (
                         <button
                           type="button"
-                          onClick={handleCopyShareLink}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-300 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setEditingUsername(false);
+                            setUsernameInput(activeDisplayName);
+                          }}
+                          className="text-[11px] text-stone-400 hover:text-stone-200 cursor-pointer"
                         >
-                          {linkCopied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                          <span>{linkCopied ? 'Link Copied!' : 'Copy Play Link'}</span>
+                          Cancel
                         </button>
-                      </div>
-
-                      {mpFeedback && (
-                        <div
-                          className={`text-xs ${
-                            mpFeedback.kind === 'err' ? 'text-rose-400' : 'text-emerald-400'
-                          } break-words`}
-                        >
-                          {mpFeedback.text}
-                        </div>
                       )}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={usernameInput}
+                        onChange={(e) => setUsernameInput(e.target.value)}
+                        placeholder="Enter your username..."
+                        maxLength={24}
+                        className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#0f131b] border border-white/14 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400"
+                      />
+                      <button
+                        type="submit"
+                        disabled={usernameBusy || !usernameInput.trim()}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:bg-[#222a38] disabled:text-stone-500 text-stone-950 text-xs font-bold transition-colors cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {usernameBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                        <span>Save Username</span>
+                      </button>
+                    </div>
+                    {mpFeedback && (
+                      <div
+                        className={`text-xs ${
+                          mpFeedback.kind === 'err' ? 'text-rose-400' : 'text-emerald-400'
+                        } break-words`}
+                      >
+                        {mpFeedback.text}
+                      </div>
+                    )}
+                  </form>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Users className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span className="text-xs font-semibold text-stone-100">Players Playing Now</span>
+                        <span className="text-[11px] text-stone-400 truncate">
+                          · Playing as <strong className="text-amber-300">{activeDisplayName}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUsernameInput(activeDisplayName);
+                            setEditingUsername(true);
+                          }}
+                          title="Change username"
+                          className="p-1 rounded-md text-stone-400 hover:text-amber-300 hover:bg-white/5 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                        </button>
+                        {mpStatus.roomId && (
+                          <span className="text-[11px] text-emerald-300 font-medium">
+                            · {mpStatus.isHost ? 'Hosting' : 'Joined'} ({mpStatus.peerCount} online)
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyShareLink}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-300 transition-colors cursor-pointer"
+                      >
+                        {linkCopied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{linkCopied ? 'Link Copied!' : 'Copy Play Link'}</span>
+                      </button>
+                    </div>
 
-                      {activePlayersList.length === 0 ? (
-                        <div className="text-[11px] text-stone-400">
-                          No other players are online right now. Tap <strong className="text-stone-200">PLAY NOW</strong> or{' '}
-                          <strong className="text-stone-200">ENTER VR</strong> to start a world and show up here!
-                        </div>
-                      ) : (
-                        <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                          {activePlayersList.map((p) => {
-                            const canJoin = Boolean(p.roomId && p.access !== 'invite' && p.access !== 'private');
-                            return (
-                              <div
-                                key={p.uid}
-                                className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#111620] border border-white/8"
-                              >
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className={`w-2 h-2 rounded-full shrink-0 ${
-                                        p.roomId ? 'bg-emerald-400' : 'bg-sky-400'
-                                      }`}
-                                    />
-                                    <span className="text-xs font-semibold text-stone-100 truncate">
-                                      {p.displayName}
-                                    </span>
-                                  </div>
-                                  <div className="text-[11px] text-stone-400 pl-4 truncate">
-                                    {p.roomId && p.worldName
-                                      ? `Playing ${p.worldName} (${p.playerCount || 1}/${p.maxPlayers || 8}) · ${
-                                          p.access === 'invite' ? 'Invite Only' : 'Open World'
-                                        }`
-                                      : 'Online · In menu'}
-                                  </div>
+                    {mpFeedback && (
+                      <div
+                        className={`text-xs ${
+                          mpFeedback.kind === 'err' ? 'text-rose-400' : 'text-emerald-400'
+                        } break-words`}
+                      >
+                        {mpFeedback.text}
+                      </div>
+                    )}
+
+                    {activePlayersList.length === 0 ? (
+                      <div className="text-[11px] text-stone-400">
+                        No other players are online right now. Tap <strong className="text-stone-200">PLAY NOW</strong> or{' '}
+                        <strong className="text-stone-200">ENTER VR</strong> to start a world and show up here!
+                      </div>
+                    ) : (
+                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        {activePlayersList.map((p) => {
+                          const canJoin = Boolean(p.roomId && p.access !== 'invite' && p.access !== 'private');
+                          return (
+                            <div
+                              key={p.uid}
+                              className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#111620] border border-white/8"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                      p.roomId ? 'bg-emerald-400' : 'bg-sky-400'
+                                    }`}
+                                  />
+                                  <span className="text-xs font-semibold text-stone-100 truncate">
+                                    {p.displayName}
+                                  </span>
                                 </div>
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {canJoin && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleJoinRoom(p.roomId!)}
-                                      className="px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-[11px] font-bold cursor-pointer"
-                                    >
-                                      Join
-                                    </button>
-                                  )}
-
-                                  {mpStatus.roomId && mpStatus.isHost && p.roomId !== mpStatus.roomId && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void engineRef.current?.inviteFriendToCurrentWorld(p.uid)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-stone-950 text-[11px] font-bold cursor-pointer"
-                                    >
-                                      <Send className="w-3 h-3" />
-                                      <span>Invite</span>
-                                    </button>
-                                  )}
+                                <div className="text-[11px] text-stone-400 pl-4 truncate">
+                                  {p.roomId && p.worldName
+                                    ? `Playing ${p.worldName} (${p.playerCount || 1}/${p.maxPlayers || 8}) · ${
+                                        p.access === 'invite' ? 'Invite Only' : 'Open World'
+                                      }`
+                                    : 'Online · In menu'}
                                 </div>
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {canJoin && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleJoinRoom(p.roomId!)}
+                                    className="px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    Join
+                                  </button>
+                                )}
+
+                                {mpStatus.roomId && mpStatus.isHost && p.roomId !== mpStatus.roomId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void engineRef.current?.inviteFriendToCurrentWorld(p.uid)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-stone-950 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    <Send className="w-3 h-3" />
+                                    <span>Invite</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Controls Guide */}
